@@ -39,6 +39,8 @@ import {
   Clock,
   Check,
   Menu,
+  ChevronDown,
+  Heart,
 } from "lucide-react";
 
 const supabase = createClient();
@@ -149,136 +151,238 @@ function ProductCard({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Home redesign: top bar, centered logo header, nav with dropdowns,
+// full-bleed hero and "Shop by Category" tiles.
+// ---------------------------------------------------------------------------
+
+type NavItem =
+  | { label: string; kind: "home" }
+  | { label: string; kind: "all" }
+  | { label: string; kind: "category"; category: Category }
+  | { label: string; kind: "group"; children: Category[] };
+
+const NAV_ITEMS: NavItem[] = [
+  { label: "Home", kind: "home" },
+  { label: "Shop All", kind: "all" },
+  { label: "Makeup", kind: "group", children: ["Lips", "Eyes", "Face"] },
+  { label: "Skincare", kind: "category", category: "Skincare" },
+  { label: "Body", kind: "group", children: ["Body Mist", "Body Care"] },
+  { label: "Perfumes", kind: "category", category: "Perfumes" },
+  { label: "Beauty Boxes", kind: "category", category: "Sets" },
+];
+
+const CATEGORY_TILES: { category: Category; label: string; src: string }[] = [
+  { category: "Lips", label: "Lips", src: "/redesign/cat-lips.jpg" },
+  { category: "Eyes", label: "Eyes", src: "/redesign/cat-eyes.jpg" },
+  { category: "Face", label: "Face", src: "/redesign/cat-face.jpg" },
+  { category: "Skincare", label: "Skincare", src: "/redesign/cat-skincare.jpg" },
+  { category: "Perfumes", label: "Perfume", src: "/redesign/cat-perfume.jpg" },
+];
+
+function TopBar() {
+  return (
+    <div className="bg-glam-topbar text-glam-ink text-[11px] md:text-sm font-medium text-center py-1.5 md:py-2 tracking-wide">
+      <span className="text-white">✦ Free</span> Delivery on Orders Above ${FREE_DELIVERY_THRESHOLD}{" "}
+      <Heart size={12} className="inline -mt-0.5" strokeWidth={2} />
+    </div>
+  );
+}
+
+function CartIconButton({ totalItems, onClick }: { totalItems: number; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label="Open cart"
+      className="relative w-10 h-10 flex items-center justify-center text-glam-ink hover:text-glam-accent transition-colors"
+    >
+      <ShoppingBag size={26} strokeWidth={1.5} />
+      <span className="absolute top-0 -right-0.5 min-w-5 h-5 px-1 bg-glam-ink text-white rounded-full text-[10px] font-bold flex items-center justify-center">
+        {totalItems}
+      </span>
+    </button>
+  );
+}
+
+function ScriptHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-center gap-2 md:gap-4 px-4 mb-6 md:mb-8">
+      <span className="h-px flex-1 max-w-[260px] bg-glam-line/50" />
+      <span className="text-glam-accent text-xs md:text-base">✦</span>
+      <h2 className="font-script text-[34px] md:text-5xl text-glam-ink leading-none whitespace-nowrap flex items-center gap-2">
+        {children}
+        <Heart size={22} strokeWidth={1.5} className="mt-1" />
+      </h2>
+      <span className="text-glam-accent text-xs md:text-base">✦</span>
+      <span className="h-px flex-1 max-w-[260px] bg-glam-line/50" />
+    </div>
+  );
+}
+
 function Header({
   totalItems,
   onCartClick,
-  onLogoClick,
   search,
   setSearch,
   category,
-  setCategory,
+  onNavigate,
   showSearch,
 }: {
   totalItems: number;
   onCartClick: () => void;
-  onLogoClick: () => void;
   search: string;
   setSearch: (s: string) => void;
   category: Category;
-  setCategory: (c: Category) => void;
+  onNavigate: (cat: Category, scroll: "top" | "products") => void;
   showSearch: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const desktopSearchVisible = searchOpen || search !== "";
+
+  const isActive = (item: NavItem) => {
+    if (item.kind === "home") return category === "All";
+    if (item.kind === "category") return category === item.category;
+    if (item.kind === "group") return item.children.includes(category);
+    return false;
+  };
+
+  const go = (cat: Category, scroll: "top" | "products") => {
+    // Close hover/focus dropdowns after a pick.
+    (document.activeElement as HTMLElement | null)?.blur();
+    onNavigate(cat, scroll);
+  };
+
+  const navLinkClass = (active: boolean) =>
+    `relative py-3 text-[15px] whitespace-nowrap transition-colors ${
+      active
+        ? "text-glam-ink font-semibold after:absolute after:left-0 after:right-0 after:bottom-2 after:h-[2px] after:bg-glam-ink"
+        : "text-glam-ink/80 hover:text-glam-ink"
+    }`;
 
   return (
     <>
-      {/* Desktop header */}
-      <header className="hidden md:flex sticky top-0 z-40 bg-card/95 backdrop-blur-md border-b border-border items-center px-6 lg:px-10 h-16 gap-6 shadow-sm">
-        <button
-          onClick={onLogoClick}
-          className="flex items-center gap-2 shrink-0 group"
-        >
-          <img src="/icon.png" alt="Glam4Less" className="w-7 h-7 rounded-full" />
-          <span
-            className="text-xl font-bold text-primary tracking-wide"
-            style={{ fontFamily: "var(--font-display-family)" }}
+      <TopBar />
+
+      {/* Desktop: logo row (scrolls away) */}
+      <div className="hidden md:block bg-glam-header">
+        <div className="relative flex items-center justify-between px-8 lg:px-12 h-28">
+          <button
+            onClick={() => setSearchOpen((o) => !o)}
+            aria-label="Search"
+            className="w-10 h-10 flex items-center justify-center text-glam-ink hover:text-glam-accent transition-colors"
           >
-            Glam4Less
-          </span>
-        </button>
+            <Search size={26} strokeWidth={1.5} />
+          </button>
 
-        <nav className="flex items-center gap-1 shrink-0">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => {
-                setCategory(cat);
-                onLogoClick();
-              }}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
-                category === cat
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </nav>
+          <button
+            onClick={() => go("All", "top")}
+            className="absolute left-1/2 -translate-x-1/2"
+            aria-label="Glam4Less home"
+          >
+            <img src="/redesign/logo.png" alt="Glam4Less Lebanon" className="h-20 lg:h-24 w-auto" />
+          </button>
 
-        <div className="flex-1 max-w-xs ml-auto">
-          <div className="relative">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-secondary rounded-full text-sm outline-none focus:ring-2 focus:ring-primary/30 text-foreground placeholder:text-muted-foreground"
-            />
-          </div>
+          <CartIconButton totalItems={totalItems} onClick={onCartClick} />
+        </div>
+      </div>
+
+      {/* Desktop: sticky nav row */}
+      <nav className="hidden md:block sticky top-0 z-40 bg-glam-header/95 backdrop-blur-md border-b border-glam-line/15">
+        <div className="flex items-center justify-center gap-7 lg:gap-12 px-6">
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(item);
+            if (item.kind === "group") {
+              return (
+                <div key={item.label} className="relative group">
+                  <button className={`${navLinkClass(active)} flex items-center gap-1`}>
+                    {item.label}
+                    <ChevronDown size={14} className="transition-transform group-hover:rotate-180" />
+                  </button>
+                  <div className="absolute left-1/2 -translate-x-1/2 top-full hidden group-hover:block group-focus-within:block z-50">
+                    <div className="bg-white rounded-xl shadow-lg border border-border py-2 min-w-40">
+                      {item.children.map((child) => (
+                        <button
+                          key={child}
+                          onClick={() => go(child, "top")}
+                          className={`block w-full text-left px-4 py-2 text-sm hover:bg-secondary transition-colors ${
+                            category === child ? "text-glam-accent font-semibold" : "text-glam-ink"
+                          }`}
+                        >
+                          {child}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+            const onClick =
+              item.kind === "home"
+                ? () => go("All", "top")
+                : item.kind === "all"
+                ? () => go("All", "products")
+                : () => go(item.category, "top");
+            return (
+              <button key={item.label} onClick={onClick} className={navLinkClass(active)}>
+                {item.label}
+              </button>
+            );
+          })}
         </div>
 
-        <button
-          onClick={onCartClick}
-          className="relative w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors shrink-0"
-        >
-          <ShoppingBag size={18} className="text-foreground" />
-          {totalItems > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-primary text-primary-foreground rounded-full text-[9px] font-bold flex items-center justify-center">
-              {totalItems}
-            </span>
-          )}
-        </button>
-      </header>
+        {desktopSearchVisible && (
+          <div className="px-6 pb-3 flex justify-center">
+            <div className="relative w-full max-w-md">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                autoFocus
+                type="text"
+                placeholder="Search products..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-9 pr-9 py-2 bg-white rounded-full text-sm outline-none focus:ring-2 focus:ring-primary/30 text-foreground placeholder:text-muted-foreground"
+              />
+              <button
+                onClick={() => {
+                  setSearch("");
+                  setSearchOpen(false);
+                }}
+                aria-label="Close search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+        )}
+      </nav>
 
       {/* Mobile header */}
-      <header className="md:hidden sticky top-0 z-40 bg-card/95 backdrop-blur-md border-b border-border shadow-sm">
-        <div className="flex items-center justify-between px-4 h-14">
+      <header className="md:hidden sticky top-0 z-40 bg-glam-header/95 backdrop-blur-md border-b border-glam-line/15 shadow-sm">
+        <div className="flex items-center justify-between px-3 h-16">
           <button
             onClick={() => setMenuOpen(true)}
-            className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center hover:bg-secondary transition-colors"
+            className="w-10 h-10 flex items-center justify-center text-glam-ink"
             aria-label="Open menu"
           >
-            <Menu size={20} className="text-foreground" />
+            <Menu size={24} strokeWidth={1.5} />
           </button>
-          <button onClick={onLogoClick} className="flex items-center gap-1.5">
-            <img src="/icon.png" alt="Glam4Less" className="w-6 h-6 rounded-full" />
-            <span
-              className="text-lg font-bold text-primary tracking-wide"
-              style={{ fontFamily: "var(--font-display-family)" }}
-            >
-              Glam4Less
-            </span>
+          <button onClick={() => go("All", "top")} aria-label="Glam4Less home">
+            <img src="/redesign/logo.png" alt="Glam4Less Lebanon" className="h-11 w-auto" />
           </button>
-          <button
-            onClick={onCartClick}
-            className="relative w-10 h-10 rounded-full bg-secondary flex items-center justify-center"
-          >
-            <ShoppingBag size={18} className="text-foreground" />
-            {totalItems > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-primary text-primary-foreground rounded-full text-[9px] font-bold flex items-center justify-center">
-                {totalItems}
-              </span>
-            )}
-          </button>
+          <CartIconButton totalItems={totalItems} onClick={onCartClick} />
         </div>
         {showSearch && (
           <div className="px-4 pb-3">
             <div className="relative">
-              <Search
-                size={14}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="Search products..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 bg-secondary rounded-full text-sm outline-none focus:ring-2 focus:ring-primary/30 text-foreground placeholder:text-muted-foreground"
+                className="w-full pl-9 pr-4 py-2.5 bg-white rounded-full text-sm outline-none focus:ring-2 focus:ring-primary/30 text-foreground placeholder:text-muted-foreground"
               />
             </div>
           </div>
@@ -290,19 +394,49 @@ function Header({
   );
 }
 
+function CategoryShowcase({ onPick }: { onPick: (c: Category) => void }) {
+  return (
+    <section className="py-8 md:py-12">
+      <ScriptHeading>Shop by Category</ScriptHeading>
+      <div className="max-w-4xl mx-auto px-4 md:px-6 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6">
+        {CATEGORY_TILES.map((tile) => (
+          <button
+            key={tile.category}
+            onClick={() => onPick(tile.category)}
+            aria-label={`Shop ${tile.label}`}
+            className="group relative aspect-square overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+          >
+            <img
+              src={tile.src}
+              alt={tile.label}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function CatalogPage({
   products,
   category,
   setCategory,
   onAddToCart,
+  showHome,
+  onShopNow,
+  onPickCategory,
 }: {
   products: Product[];
   category: Category;
   setCategory: (c: Category) => void;
   onAddToCart: (p: Product) => void;
+  showHome: boolean;
+  onShopNow: () => void;
+  onPickCategory: (c: Category) => void;
 }) {
   return (
-    <div className="pb-28 md:pb-10">
+    <div className="pb-28 md:pb-10 bg-glam-section">
       {/* Mobile category scroll */}
       <div className="md:hidden px-4 py-3 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
         {CATEGORIES.map((cat) => (
@@ -310,9 +444,7 @@ function CatalogPage({
             key={cat}
             onClick={() => setCategory(cat)}
             className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-              category === cat
-                ? "bg-primary text-primary-foreground"
-                : "bg-secondary text-muted-foreground"
+              category === cat ? "bg-glam-ink text-white" : "bg-white/70 text-glam-ink"
             }`}
           >
             {cat}
@@ -320,33 +452,37 @@ function CatalogPage({
         ))}
       </div>
 
-      {/* Hero banner */}
-      <HeroCarousel />
+      {showHome && (
+        <>
+          <HeroCarousel onShopNow={onShopNow} />
+          <CategoryShowcase onPick={onPickCategory} />
+        </>
+      )}
 
-      {/* Results count */}
-      <div className="px-4 md:px-6 lg:px-10 mb-3">
-        <p className="text-xs text-muted-foreground">
-          {products.length} product{products.length !== 1 ? "s" : ""}
-          {category !== "All" ? ` in ${category}` : " across all categories"}
-        </p>
-      </div>
+      <div id="products" className="scroll-mt-36 md:scroll-mt-16 pt-4 md:pt-8">
+        <ScriptHeading>{category === "All" ? "Shop All" : category}</ScriptHeading>
 
-      {/* Product grid */}
-      <div className="px-4 md:px-6 lg:px-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        {products.map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            onAddToCart={onAddToCart}
-          />
-        ))}
-        {products.length === 0 && (
-          <div className="col-span-full text-center py-20">
-            <p className="text-3xl mb-3">🔍</p>
-            <p className="text-muted-foreground font-medium">No products found</p>
-            <p className="text-sm text-muted-foreground mt-1">Try a different search or category</p>
-          </div>
-        )}
+        {/* Results count */}
+        <div className="px-4 md:px-6 lg:px-10 mb-3">
+          <p className="text-xs text-muted-foreground">
+            {products.length} product{products.length !== 1 ? "s" : ""}
+            {category !== "All" ? ` in ${category}` : " across all categories"}
+          </p>
+        </div>
+
+        {/* Product grid */}
+        <div className="px-4 md:px-6 lg:px-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} onAddToCart={onAddToCart} />
+          ))}
+          {products.length === 0 && (
+            <div className="col-span-full text-center py-20">
+              <p className="text-3xl mb-3">🔍</p>
+              <p className="text-muted-foreground font-medium">No products found</p>
+              <p className="text-sm text-muted-foreground mt-1">Try a different search or category</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1010,6 +1146,19 @@ function AppContent() {
     params.set("category", cat);
     router.replace(`/?${params.toString()}`, { scroll: false });
   };
+
+  // Header nav / logo / category tiles / hero "Shop now".
+  const scrollToProducts = () => {
+    setTimeout(() => {
+      document.getElementById("products")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
+  const handleNavigate = (cat: Category, scroll: "top" | "products") => {
+    handleCategoryChange(cat);
+    setPage("catalog");
+    if (scroll === "products") scrollToProducts();
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const [orderForm, setOrderForm] = useState({
     name: "",
     phone: "",
@@ -1127,6 +1276,9 @@ function AppContent() {
             category={category}
             setCategory={handleCategoryChange}
             onAddToCart={addToCart}
+            showHome={category === "All" && search.trim() === ""}
+            onShopNow={scrollToProducts}
+            onPickCategory={(c) => handleNavigate(c, "top")}
           />
         );
       case "cart":
@@ -1172,11 +1324,10 @@ function AppContent() {
         <Header
           totalItems={totalItems}
           onCartClick={handleCartClick}
-          onLogoClick={() => setPage("catalog")}
           search={search}
           setSearch={setSearch}
           category={category}
-          setCategory={handleCategoryChange}
+          onNavigate={handleNavigate}
           showSearch={page === "catalog"}
         />
       )}

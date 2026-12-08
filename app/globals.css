@@ -1,8 +1,17 @@
 @import "tailwindcss";
+/* home redesign 2026-12 */
 
 :root {
   --font-display-family: var(--font-playfair-display), Georgia, serif;
   --font-sans-family: var(--font-dm-sans), system-ui, sans-serif;
+  --font-script-family: var(--font-great-vibes), cursive;
+  /* Glam pink palette (home redesign) */
+  --glam-topbar: #e88faf;
+  --glam-header: #f9c0d3;
+  --glam-section: #fbd5e4;
+  --glam-ink: #1c000c;
+  --glam-accent: #be4572;
+  --glam-line: #9a5874;
   --background: #fef5f7;
   --foreground: #2a1520;
   --card: #ffffff;
@@ -52,6 +61,13 @@
   --radius-xl: calc(var(--radius) + 4px);
   --font-display: var(--font-display-family);
   --font-sans: var(--font-sans-family);
+  --font-script: var(--font-script-family);
+  --color-glam-topbar: var(--glam-topbar);
+  --color-glam-header: var(--glam-header);
+  --color-glam-section: var(--glam-section);
+  --color-glam-ink: var(--glam-ink);
+  --color-glam-accent: var(--glam-accent);
+  --color-glam-line: var(--glam-line);
 }
 
 body {
