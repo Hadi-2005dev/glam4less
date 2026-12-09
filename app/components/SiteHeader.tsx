@@ -436,6 +436,7 @@ export function SimpleHeader({ variant = "back" }: { variant?: "back" | "brand" 
   const { totalItems } = useCart();
   const router = useRouter();
   const s = content.header.simple;
+  const lg = content.header.logo;
   const revision = useRevision("header:simple");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -457,11 +458,12 @@ export function SimpleHeader({ variant = "back" }: { variant?: "back" | "brand" 
           {variant === "back" && (
             <Link
               href="/"
-              className="g4l-simple-back inline-flex items-center gap-1.5 text-sm transition-colors max-w-full"
+              aria-label={s.backLabel}
+              className="g4l-simple-back inline-flex items-center gap-1.5 min-h-10 text-sm transition-colors max-w-full"
               style={{ "--simple-color": cssColor(s.color) } as CSSProperties}
             >
-              <ChevronLeft size={16} className="shrink-0" />
-              <span key={`${revision}-${hashKey(s.backLabel)}`} data-edit-text="1" className="truncate">
+              <ChevronLeft size={showBrand ? 20 : 16} className="shrink-0" />
+              <span key={`${revision}-${hashKey(s.backLabel)}`} data-edit-text="1" className={`truncate ${showBrand ? "hidden sm:inline" : ""}`}>
                 {s.backLabel}
               </span>
             </Link>
@@ -470,15 +472,20 @@ export function SimpleHeader({ variant = "back" }: { variant?: "back" | "brand" 
 
         <div>
           {showBrand && (
-            <Link href="/" className="flex items-center gap-2" {...target("logo", "Logo")}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.icon || "/icon.png"} alt="" className="w-7 h-7 rounded-full object-cover" />
-              <span
-                className="text-lg md:text-xl font-bold tracking-wide whitespace-nowrap"
-                style={{ fontFamily: "var(--font-display-family)", color: cssColor(s.brandColor) ?? "var(--primary)" }}
-              >
-                {content.settings.siteName}
-              </span>
+            <Link
+              href="/"
+              aria-label={`${content.settings.siteName} home`}
+              className="block"
+              style={
+                {
+                  // same logo as the home page header, at its phone size
+                  "--hd-logo-mfs": `clamp(${lg.mobileSize || 28}px, 4vw, ${Math.round((lg.mobileSize || 28) * 1.2)}px)`,
+                  "--hd-logo-mh": `${Math.min(lg.mobileHeight || 44, 48)}px`,
+                } as CSSProperties
+              }
+              {...target("logo", "Logo")}
+            >
+              <HeaderLogo mobile />
             </Link>
           )}
         </div>

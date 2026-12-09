@@ -662,14 +662,8 @@ export function HeaderPanel({ focus }: { focus?: string }) {
           <Field label="Couleur du texte">
             <ColorInput value={h.simple.color} onChange={(v) => set.simple({ color: v ?? DEFAULT_HEADER.simple.color }, "simple:color")} />
           </Field>
-          <Toggle checked={h.simple.showLogo} onChange={(v) => set.simple({ showLogo: v })} label="Petit logo + nom au milieu" />
-          <Field label="Couleur du nom de la boutique">
-            <ColorInput value={h.simple.brandColor} onChange={(v) => set.simple({ brandColor: v ?? DEFAULT_HEADER.simple.brandColor }, "simple:brand")} />
-          </Field>
+          <Toggle checked={h.simple.showLogo} onChange={(v) => set.simple({ showLogo: v })} label="Logo de la boutique au milieu (le même qu'en haut de l'accueil)" />
           <Toggle checked={h.simple.showIcons} onChange={(v) => set.simple({ showIcons: v })} label="Icônes recherche + panier à droite" />
-          <Field label="Petit logo rond">
-            <MediaInput kind="image" value={h.simple.icon} onChange={(v) => set.simple({ icon: v || DEFAULT_HEADER.simple.icon })} removable={false} />
-          </Field>
         </Group>
       )}
     </div>
