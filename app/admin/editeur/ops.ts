@@ -32,6 +32,7 @@ export function applyText(content: SiteContent, target: EditTarget, value: RichT
     const h = content.header;
     const plain = typeof value === "string" ? value : value.map((r) => r.t).join("");
     if (target.part === "topbar") return { ...content, header: { ...h, topbar: { ...h.topbar, text: value } } };
+    if (target.part === "logo") return { ...content, header: { ...h, logo: { ...h.logo, text: value } } };
     if (target.part === "simple") return { ...content, header: { ...h, simple: { ...h.simple, backLabel: plain } } };
     if (target.part.startsWith("nav:")) {
       const id = target.part.slice(4);

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import type { Color, EditTarget, HeaderConfig, LinkTarget, NavChild, NavItem, Settings, SiteContent, Theme, ThemeColorKey } from "@/lib/site/types";
-import { DEFAULT_HEADER, DEFAULT_SETTINGS, DEFAULT_THEME, defaultContent } from "@/lib/site/defaults";
+import { DEFAULT_HEADER, DEFAULT_SETTINGS, DEFAULT_THEME, LEGACY_THEME_COLORS, defaultContent } from "@/lib/site/defaults";
 import { THEME_COLOR_LABELS } from "@/lib/site/colors";
 import { TEXT_DEFS, TEXT_GROUPS, type TextDef } from "@/lib/site/texts";
 import { richToPlain } from "@/lib/site/richtext";
@@ -116,7 +116,8 @@ function palette(p: PaletteBase): Theme["colors"] {
 }
 
 const PALETTES: { name: string; colors: Theme["colors"] }[] = [
-  { name: "Rose Glam (d'origine)", colors: DEFAULT_THEME.colors },
+  { name: "Glam boutique (actuel)", colors: DEFAULT_THEME.colors },
+  { name: "Rose Glam (1re version)", colors: LEGACY_THEME_COLORS },
   {
     name: "Nude doré",
     colors: palette({ primary: "#b08850", background: "#fbf7f1", foreground: "#2e2117", header: "#f1e4d3", topbar: "#dcc29c", section: "#f5ebdd", ink: "#3b2a1a", accent: "#a07a3f", line: "#b89a72" }),
@@ -148,7 +149,8 @@ const PALETTES: { name: string; colors: Theme["colors"] }[] = [
 ];
 
 const FONT_PAIRS: { name: string; fonts: Theme["fonts"] }[] = [
-  { name: "Élégant (d'origine)", fonts: DEFAULT_THEME.fonts },
+  { name: "Boutique (actuel)", fonts: DEFAULT_THEME.fonts },
+  { name: "Élégant (1re version)", fonts: { display: "Playfair Display", sans: "DM Sans", script: "Great Vibes" } },
   { name: "Luxe", fonts: { display: "Cormorant Garamond", sans: "Montserrat", script: "Parisienne" } },
   { name: "Moderne", fonts: { display: "DM Serif Display", sans: "Poppins", script: "Dancing Script" } },
   { name: "Doux", fonts: { display: "Lora", sans: "Nunito", script: "Allura" } },
@@ -158,6 +160,15 @@ const FONT_PAIRS: { name: string; fonts: Theme["fonts"] }[] = [
 ];
 
 const MAIN_COLORS = 11;
+
+const WEIGHT_LABELS: Record<number, string> = {
+  300: "Fin",
+  400: "Normal",
+  500: "Moyen",
+  600: "Demi-gras",
+  700: "Gras",
+  800: "Très gras",
+};
 
 const RATIO_CHOICES = [
   { value: "1/1", label: "Carré" },
@@ -277,12 +288,52 @@ export function ThemePanel() {
         <Field label="Arrondi des cartes et cadres" onReset={th.radius !== DEFAULT_THEME.radius ? () => set.theme({ radius: DEFAULT_THEME.radius }) : undefined}>
           <NumberInput value={th.radius} onChange={(v) => set.theme({ radius: v ?? 0 }, "theme:radius")} min={0} max={40} unit="px" />
         </Field>
-        <Field label="Arrondi des boutons" hint="Au maximum, les boutons sont tout ronds" onReset={th.buttonRadius !== DEFAULT_THEME.buttonRadius ? () => set.theme({ buttonRadius: DEFAULT_THEME.buttonRadius }) : undefined}>
+        <Field label="Arrondi des boutons" hint="Boutons des pages, « Ajouter au panier » et « Commander ». Au maximum, ils sont tout ronds" onReset={th.buttonRadius !== DEFAULT_THEME.buttonRadius ? () => set.theme({ buttonRadius: DEFAULT_THEME.buttonRadius }) : undefined}>
           <NumberInput value={Math.min(th.buttonRadius, 40)} onChange={(v) => set.theme({ buttonRadius: v === undefined ? 999 : v >= 40 ? 999 : v }, "theme:btnradius")} min={0} max={40} unit="px" />
         </Field>
       </Group>
 
       <Group title="Fiches produit (catalogue)" defaultOpen={false}>
+        <Field label="Présentation">
+          <Segmented
+            value={card.layout}
+            onChange={(v) => set.card({ layout: v })}
+            options={[
+              { value: "boutique", label: "Boutique" },
+              { value: "classic", label: "Classique" },
+            ]}
+          />
+        </Field>
+        <p className="text-[11px] text-zinc-500 -mt-1">
+          Boutique : texte centré et grand bouton « Add to cart » sous la photo. Classique : petit bouton + rond sur la photo.
+        </p>
+        <Field label="Alignement du texte">
+          <Segmented
+            value={card.align}
+            onChange={(v) => set.card({ align: v })}
+            options={[
+              { value: "left", label: "À gauche" },
+              { value: "center", label: "Centré" },
+            ]}
+          />
+        </Field>
+        <Field label="Police du nom des produits" hint="Aussi utilisée pour le titre de la page d'un produit">
+          <FontSelect value={card.titleFont} onChange={(v) => set.card({ titleFont: v || DEFAULT_SETTINGS.productCard.titleFont })} />
+        </Field>
+        <Field label="Épaisseur du nom">
+          <Select
+            value={String(card.titleWeight || 700)}
+            onChange={(v) => set.card({ titleWeight: Number(v) })}
+            options={[400, 500, 600, 700, 800].map((w) => ({ value: String(w), label: WEIGHT_LABELS[w] ?? String(w) }))}
+          />
+        </Field>
+        <Field label="Taille du nom">
+          <NumberInput value={card.titleSize} onChange={(v) => set.card({ titleSize: v ?? 15 }, "card:tsize")} min={10} max={28} unit="px" />
+        </Field>
+        <Toggle checked={card.titleUppercase} onChange={(v) => set.card({ titleUppercase: v })} label="Nom en MAJUSCULES" />
+        <Field label="Taille du prix">
+          <NumberInput value={card.priceSize} onChange={(v) => set.card({ priceSize: v ?? 17 }, "card:psize")} min={10} max={30} unit="px" />
+        </Field>
         <Field label="Forme de la photo">
           <Select value={card.imageRatio} onChange={(v) => set.card({ imageRatio: v })} options={RATIO_CHOICES} />
         </Field>
@@ -296,9 +347,13 @@ export function ThemePanel() {
             ]}
           />
         </Field>
+        <Field label="Fond derrière la photo" hint="Vide = une couleur pastel différente pour chaque produit">
+          <ColorInput value={card.imageBg} onChange={(v) => set.card({ imageBg: v ?? "" }, "card:imgbg")} />
+        </Field>
         <Field label="Arrondi">
           <NumberInput value={card.radius} onChange={(v) => set.card({ radius: v ?? 0 }, "card:radius")} min={0} max={40} unit="px" />
         </Field>
+        <Toggle checked={card.border} onChange={(v) => set.card({ border: v })} label="Bordure autour de la fiche" />
         <Field label="Ombre">
           <Segmented
             value={card.shadow}
@@ -326,22 +381,34 @@ export function ThemePanel() {
         <Field label="Fond de la fiche">
           <ColorInput value={card.bg} onChange={(v) => set.card({ bg: v ?? DEFAULT_SETTINGS.productCard.bg }, "card:bg")} />
         </Field>
-        <Field label="Nom du produit">
+        <Field label="Nom du produit : couleur">
           <ColorInput value={card.titleColor} onChange={(v) => set.card({ titleColor: v ?? DEFAULT_SETTINGS.productCard.titleColor }, "card:title")} />
         </Field>
-        <Field label="Prix">
+        <Field label="Prix : couleur">
           <ColorInput value={card.priceColor} onChange={(v) => set.card({ priceColor: v ?? DEFAULT_SETTINGS.productCard.priceColor }, "card:price")} />
         </Field>
         <Field label="Bouton « ajouter » : fond">
           <ColorInput value={card.buttonBg} onChange={(v) => set.card({ buttonBg: v ?? DEFAULT_SETTINGS.productCard.buttonBg }, "card:btnbg")} />
         </Field>
-        <Field label="Bouton « ajouter » : icône">
+        <Field label="Bouton « ajouter » : texte">
           <ColorInput value={card.buttonColor} onChange={(v) => set.card({ buttonColor: v ?? DEFAULT_SETTINGS.productCard.buttonColor }, "card:btncolor")} />
         </Field>
+        {card.layout === "boutique" && (
+          <Field label="Bouton « ajouter » : arrondi">
+            <NumberInput
+              value={Math.min(card.buttonRadius, 40)}
+              onChange={(v) => set.card({ buttonRadius: v === undefined ? 0 : v >= 40 ? 999 : v }, "card:btnradius")}
+              min={0}
+              max={40}
+              unit="px"
+            />
+          </Field>
+        )}
         <Toggle checked={card.showCategory} onChange={(v) => set.card({ showCategory: v })} label="Afficher la catégorie" />
         <Toggle checked={card.showRating} onChange={(v) => set.card({ showRating: v })} label="Afficher les étoiles" />
         <Toggle checked={card.showBadges} onChange={(v) => set.card({ showBadges: v })} label="Afficher les badges (Nouveau, Promo…)" />
         <Toggle checked={card.showAddButton} onChange={(v) => set.card({ showAddButton: v })} label="Bouton « ajouter au panier »" />
+        <p className="text-[11px] text-zinc-400">Les textes des boutons (« Add to cart », « Choose shade ») se changent dans Textes → Catalogue.</p>
       </Group>
     </div>
   );
@@ -407,15 +474,66 @@ export function HeaderPanel({ focus }: { focus?: string }) {
 
       {show("logo") && (
         <Group title="Logo">
-          <MediaInput kind="image" value={h.logo.src} onChange={(v) => set.logo({ src: v || DEFAULT_HEADER.logo.src })} removable={false} />
+          <Segmented
+            value={h.logo.mode}
+            onChange={(v) => set.logo({ mode: v })}
+            options={[
+              { value: "text", label: "Nom écrit" },
+              { value: "image", label: "Image" },
+            ]}
+          />
+          {h.logo.mode === "text" ? (
+            <>
+              <Field
+                label="Texte du logo"
+                hint="Astuce : double-cliquez sur le logo dans la page pour l'écrire directement, et sélectionnez une lettre pour changer sa couleur."
+              >
+                <TextInput value={richToPlain(h.logo.text)} onChange={(v) => set.logo({ text: v }, "logo:text")} />
+              </Field>
+              {Array.isArray(h.logo.text) && h.logo.text.some((r) => r.c || r.z || r.f || r.b || r.i) && (
+                <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-2 py-1.5">
+                  Le logo a une lettre en couleur : si vous le changez ici, elle redeviendra comme les autres.{" "}
+                  <button type="button" className="underline" onClick={() => set.logo({ text: DEFAULT_HEADER.logo.text })}>
+                    Revenir à GLAM4LESS
+                  </button>
+                </p>
+              )}
+              <Field label="Police">
+                <FontSelect value={h.logo.font} onChange={(v) => set.logo({ font: v || DEFAULT_HEADER.logo.font })} />
+              </Field>
+              <Field label="Couleur">
+                <ColorInput value={h.logo.color} onChange={(v) => set.logo({ color: v ?? DEFAULT_HEADER.logo.color }, "logo:color")} />
+              </Field>
+              <Field label="Taille (ordinateur)">
+                <NumberInput value={h.logo.size} onChange={(v) => set.logo({ size: v ?? 50 }, "logo:size")} min={16} max={120} unit="px" />
+              </Field>
+              <Field label="Taille (téléphone)">
+                <NumberInput value={h.logo.mobileSize} onChange={(v) => set.logo({ mobileSize: v ?? 29 }, "logo:msize")} min={12} max={60} unit="px" />
+              </Field>
+              <Field label="Épaisseur">
+                <Select
+                  value={String(h.logo.weight || 400)}
+                  onChange={(v) => set.logo({ weight: Number(v) })}
+                  options={[300, 400, 500, 600, 700, 800].map((w) => ({ value: String(w), label: WEIGHT_LABELS[w] ?? String(w) }))}
+                />
+              </Field>
+              <Field label="Espace entre les lettres">
+                <NumberInput value={h.logo.letterSpacing} onChange={(v) => set.logo({ letterSpacing: v ?? 0 }, "logo:ls")} min={-4} max={20} step={0.5} unit="px" />
+              </Field>
+            </>
+          ) : (
+            <>
+              <MediaInput kind="image" value={h.logo.src} onChange={(v) => set.logo({ src: v || DEFAULT_HEADER.logo.src })} removable={false} />
+              <Field label="Hauteur (ordinateur)">
+                <NumberInput value={h.logo.height} onChange={(v) => set.logo({ height: v ?? 96 }, "logo:h")} min={24} max={240} unit="px" />
+              </Field>
+              <Field label="Hauteur (téléphone)">
+                <NumberInput value={h.logo.mobileHeight} onChange={(v) => set.logo({ mobileHeight: v ?? 44 }, "logo:mh")} min={20} max={120} unit="px" />
+              </Field>
+            </>
+          )}
           <Field label="Description du logo" hint="Lue par Google et les lecteurs d'écran">
             <TextInput value={h.logo.alt} onChange={(v) => set.logo({ alt: v }, "logo:alt")} />
-          </Field>
-          <Field label="Hauteur (ordinateur)">
-            <NumberInput value={h.logo.height} onChange={(v) => set.logo({ height: v ?? 96 }, "logo:h")} min={24} max={240} unit="px" />
-          </Field>
-          <Field label="Hauteur (téléphone)">
-            <NumberInput value={h.logo.mobileHeight} onChange={(v) => set.logo({ mobileHeight: v ?? 44 }, "logo:mh")} min={20} max={120} unit="px" />
           </Field>
         </Group>
       )}
@@ -470,6 +588,12 @@ export function HeaderPanel({ focus }: { focus?: string }) {
         <Group title="Options">
           <Toggle checked={h.sticky} onChange={(v) => set.header({ sticky: v })} label="Le menu reste visible en descendant" />
           <Toggle checked={h.showSearch} onChange={(v) => set.header({ showSearch: v })} label="Bouton de recherche" />
+          <Toggle checked={h.showAccount} onChange={(v) => set.header({ showAccount: v })} label="Icône « Mes commandes » (bonhomme, ordinateur)" />
+          {h.showAccount && (
+            <Field label="Lien de l'icône bonhomme" hint="Par défaut : la page « Mes commandes » (/order) qui liste les commandes passées depuis le téléphone du client.">
+              <LinkInput value={h.accountLink} onChange={(l) => set.header({ accountLink: l ?? DEFAULT_HEADER.accountLink })} content={ed.content} />
+            </Field>
+          )}
           <Toggle checked={h.shadow} onChange={(v) => set.header({ shadow: v })} label="Ombre sous l'en-tête" />
         </Group>
       )}
@@ -538,7 +662,12 @@ export function HeaderPanel({ focus }: { focus?: string }) {
           <Field label="Couleur du texte">
             <ColorInput value={h.simple.color} onChange={(v) => set.simple({ color: v ?? DEFAULT_HEADER.simple.color }, "simple:color")} />
           </Field>
-          <Field label="Petit logo rond (fiche produit)">
+          <Toggle checked={h.simple.showLogo} onChange={(v) => set.simple({ showLogo: v })} label="Petit logo + nom au milieu" />
+          <Field label="Couleur du nom de la boutique">
+            <ColorInput value={h.simple.brandColor} onChange={(v) => set.simple({ brandColor: v ?? DEFAULT_HEADER.simple.brandColor }, "simple:brand")} />
+          </Field>
+          <Toggle checked={h.simple.showIcons} onChange={(v) => set.simple({ showIcons: v })} label="Icônes recherche + panier à droite" />
+          <Field label="Petit logo rond">
             <MediaInput kind="image" value={h.simple.icon} onChange={(v) => set.simple({ icon: v || DEFAULT_HEADER.simple.icon })} removable={false} />
           </Field>
         </Group>
@@ -926,8 +1055,8 @@ export function HistoryPanel() {
   };
 
   const reset = () => {
-    if (!confirm("Revenir au site d'origine (avant l'éditeur) ? Toutes les pages ajoutées et les changements seront retirés du brouillon. Rien n'est mis en ligne tant que vous ne publiez pas.")) return;
-    replaceAll(defaultContent(), "Brouillon remis au site d'origine. Publiez pour le mettre en ligne.");
+    if (!confirm("Revenir au modèle de départ (le style boutique rose et noir) ? Toutes les pages ajoutées et les changements seront retirés du brouillon. Rien n'est mis en ligne tant que vous ne publiez pas.")) return;
+    replaceAll(defaultContent(), "Brouillon remis au modèle de départ. Publiez pour le mettre en ligne.");
   };
 
   const fmt = (iso: string) =>
@@ -969,8 +1098,9 @@ export function HistoryPanel() {
           <RotateCcw size={14} /> Annuler les modifications non publiées
         </button>
         <button type="button" onClick={reset} className="w-full h-10 rounded-xl border border-red-200 text-sm text-red-700 hover:bg-red-50 flex items-center justify-center gap-2">
-          <RotateCcw size={14} /> Revenir au site d&apos;origine
+          <RotateCcw size={14} /> Revenir au modèle de départ
         </button>
+        <p className="text-[11px] text-zinc-500">Le modèle de départ est le style boutique (rose, noir, GLAM4LESS en grand). Vos produits ne sont jamais touchés.</p>
       </Group>
     </div>
   );

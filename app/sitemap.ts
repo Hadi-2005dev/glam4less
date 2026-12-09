@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { supabase } from "@/lib/supabase";
+import { RESERVED_SLUGS, SYSTEM_PAGES } from "@/lib/site/defaults";
+import { getPublishedContent } from "@/lib/site/server";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com";
@@ -12,6 +14,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly",
     priority: 0.8,
   }));
+
+  // pages made in the visual editor (FAQ, promos…)
+  let pageEntries: MetadataRoute.Sitemap = [];
+  try {
+    const content = await getPublishedContent();
+    pageEntries = Object.keys(content.pages)
+      .filter((key) => !SYSTEM_PAGES.includes(key) && !RESERVED_SLUGS.includes(key) && /^[a-z0-9-]+$/.test(key))
+      .map((key) => ({ url: `${baseUrl}/${key}`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 }));
+  } catch {
+    pageEntries = [];
+  }
 
   return [
     {
@@ -32,6 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.3,
     },
+    ...pageEntries,
     ...productEntries,
   ];
 }

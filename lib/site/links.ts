@@ -61,6 +61,10 @@ export function resolveLink(link: LinkTarget | undefined, settings: Settings): R
       return settings.instagramUrl
         ? { href: safeHref(settings.instagramUrl), external: true, newTab: link.newTab ?? true }
         : null;
+    case "tiktok":
+      return settings.tiktokUrl ? { href: safeHref(settings.tiktokUrl), external: true, newTab: link.newTab ?? true } : null;
+    case "facebook":
+      return settings.facebookUrl ? { href: safeHref(settings.facebookUrl), external: true, newTab: link.newTab ?? true } : null;
     case "phone":
       return v ? { href: `tel:${v.replace(/[^\d+]/g, "")}`, external: true, newTab: false } : null;
     case "email":
@@ -78,6 +82,8 @@ export const LINK_TYPE_LABELS: { value: LinkTarget["type"]; label: string }[] = 
   { value: "product", label: "Un produit" },
   { value: "whatsapp", label: "WhatsApp" },
   { value: "instagram", label: "Instagram" },
+  { value: "tiktok", label: "TikTok" },
+  { value: "facebook", label: "Facebook" },
   { value: "url", label: "Adresse web (URL)" },
   { value: "phone", label: "Téléphone" },
   { value: "email", label: "E-mail" },

@@ -14,6 +14,8 @@ export type Run = {
   s?: boolean; // strike-through
   c?: Color; // color
   h?: string; // link href
+  f?: string; // font ("theme:script" or a font name), e.g. one fancy letter in a title
+  z?: number; // size relative to the surrounding text (1.5 = 50% bigger)
 };
 export type RichText = string | Run[];
 
@@ -26,6 +28,8 @@ export type LinkType =
   | "product"
   | "whatsapp"
   | "instagram"
+  | "tiktok"
+  | "facebook"
   | "phone"
   | "email";
 
@@ -71,6 +75,7 @@ export type StyleProps = {
   // box
   width?: string; // "auto" | "100%" | "320px"
   maxWidth?: string;
+  grow?: boolean; // inside a row: take all the space left (e.g. a line between a title and a link)
   height?: string;
   minHeight?: string;
   padding?: Spacing;
@@ -225,7 +230,21 @@ export type HeaderConfig = {
     link: LinkTarget;
     marquee: boolean;
   };
-  logo: { src: string; alt: string; height: number; mobileHeight: number };
+  logo: {
+    mode: "image" | "text";
+    src: string;
+    alt: string;
+    height: number;
+    mobileHeight: number;
+    // text logo (mode "text"): written with a font, one letter can have its own color
+    text: RichText;
+    font: string;
+    size: number;
+    mobileSize: number;
+    weight: number;
+    letterSpacing: number;
+    color: Color;
+  };
   bg: Color;
   navBg: Color;
   color: Color;
@@ -240,6 +259,8 @@ export type HeaderConfig = {
   navGap: number;
   sticky: boolean;
   showSearch: boolean;
+  showAccount: boolean; // person icon next to the cart
+  accountLink: LinkTarget;
   shadow: boolean;
   nav: NavItem[];
   mobileCategoryPills: boolean;
@@ -259,6 +280,8 @@ export type HeaderConfig = {
     bg: Color;
     color: Color;
     showLogo: boolean;
+    brandColor: Color; // color of the shop name next to the small logo
+    showIcons: boolean; // search + cart on the right
     icon: string; // small round logo (product page header, footer brand)
   };
 };
@@ -323,6 +346,16 @@ export type Settings = {
     buttonColor: Color;
     shadow: "none" | "sm" | "md" | "lg";
     hover: "none" | "lift" | "zoom" | "lift-zoom";
+    layout: "classic" | "boutique"; // boutique: centered text and a full "Add to cart" button
+    align: "left" | "center";
+    border: boolean;
+    imageBg: Color; // "" = a soft tint per product
+    titleFont: string; // "theme:sans" or a font name; also used for the title of the product page
+    titleWeight: number;
+    titleSize: number;
+    titleUppercase: boolean;
+    priceSize: number;
+    buttonRadius: number;
   };
 };
 

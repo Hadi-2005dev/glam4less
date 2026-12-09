@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Pencil, Trash2, Plus, LogOut, X, Upload, Eye, ShoppingCart, DollarSign, Palette } from "lucide-react";
+import { Pencil, Trash2, Plus, LogOut, X, Upload, Eye, ShoppingCart, DollarSign, Palette, Loader2, ImagePlus } from "lucide-react";
 import { useSite } from "../components/site/SiteProvider";
 import type { Session } from "@supabase/supabase-js";
 
@@ -33,10 +33,21 @@ type Product = {
 };
 
 type VariantFormRow = {
+  uid: string; // local id: keeps uploads attached to the right row while rows move
   name: string;
   image_url: string;
   stock: string;
 };
+
+function rowId() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+/** "ruby-red_matte.JPG" -> "Ruby red matte" (a starting name, easy to change). */
+function shadeNameFromFile(fileName: string) {
+  const base = fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  return base ? base.charAt(0).toUpperCase() + base.slice(1) : "";
+}
 
 type OrderItem = {
   id: string;
@@ -122,7 +133,7 @@ export default function AdminPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadingVariantIndex, setUploadingVariantIndex] = useState<number | null>(null);
+  const [uploadingRows, setUploadingRows] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -209,6 +220,7 @@ export default function AdminPage() {
       is_new: product.is_new,
       is_bestseller: product.is_bestseller,
       variants: (product.variants ?? []).map((v) => ({
+        uid: rowId(),
         name: v.name,
         image_url: v.image_url ?? "",
         stock: String(v.stock),
@@ -218,29 +230,25 @@ export default function AdminPage() {
     setShowForm(true);
   }
 
+  /** Uploads a photo to the product-images bucket and returns its public URL. */
+  async function uploadPhoto(file: File): Promise<string> {
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("product-images").upload(path, file);
+    if (uploadError) throw new Error(uploadError.message);
+    return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  }
+
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = ""; // the same file can be picked again
     if (!file) return;
 
     setUploading(true);
     setError(null);
-
     try {
-      const ext = file.name.split(".").pop();
-      const uniqueId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const path = `${uniqueId}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(path, file);
-
-      if (uploadError) {
-        setError(uploadError.message);
-        return;
-      }
-
-      const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-      setForm((f) => ({ ...f, image_url: data.publicUrl }));
+      const url = await uploadPhoto(file);
+      setForm((f) => ({ ...f, image_url: url }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to upload image.");
     } finally {
@@ -248,56 +256,66 @@ export default function AdminPage() {
     }
   }
 
-  async function handleVariantImageUpload(index: number, e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingVariantIndex(index);
-    setError(null);
-
+  async function uploadShadePhoto(uid: string, file: File) {
+    setUploadingRows((rows) => [...rows, uid]);
     try {
-      const ext = file.name.split(".").pop();
-      const uniqueId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const path = `${uniqueId}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(path, file);
-
-      if (uploadError) {
-        setError(uploadError.message);
-        return;
-      }
-
-      const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+      const url = await uploadPhoto(file);
       setForm((f) => ({
         ...f,
-        variants: f.variants.map((v, i) => (i === index ? { ...v, image_url: data.publicUrl } : v)),
+        variants: f.variants.map((v) => (v.uid === uid ? { ...v, image_url: url } : v)),
       }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to upload image.");
     } finally {
-      setUploadingVariantIndex(null);
+      setUploadingRows((rows) => rows.filter((r) => r !== uid));
     }
   }
 
+  function handleVariantImageUpload(uid: string, e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError(null);
+    void uploadShadePhoto(uid, file);
+  }
+
+  /** One new shade per photo, named after the file (names can be changed afterwards). */
+  function handleShadePhotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (files.length === 0) return;
+    setError(null);
+    const rows = files.map((file) => ({ uid: rowId(), name: shadeNameFromFile(file.name), image_url: "", stock: "0" }));
+    setForm((f) => ({ ...f, variants: [...f.variants, ...rows] }));
+    rows.forEach((row, i) => void uploadShadePhoto(row.uid, files[i]));
+  }
+
+  function removeVariantPhoto(uid: string) {
+    setForm((f) => ({ ...f, variants: f.variants.map((v) => (v.uid === uid ? { ...v, image_url: "" } : v)) }));
+  }
+
   function addVariantRow() {
-    setForm((f) => ({ ...f, variants: [...f.variants, { name: "", image_url: "", stock: "0" }] }));
+    setForm((f) => ({ ...f, variants: [...f.variants, { uid: rowId(), name: "", image_url: "", stock: "0" }] }));
   }
 
-  function removeVariantRow(index: number) {
-    setForm((f) => ({ ...f, variants: f.variants.filter((_, i) => i !== index) }));
+  function removeVariantRow(uid: string) {
+    setForm((f) => ({ ...f, variants: f.variants.filter((v) => v.uid !== uid) }));
   }
 
-  function updateVariantRow(index: number, field: keyof VariantFormRow, value: string) {
+  function updateVariantRow(uid: string, field: "name" | "stock", value: string) {
     setForm((f) => ({
       ...f,
-      variants: f.variants.map((v, i) => (i === index ? { ...v, [field]: value } : v)),
+      variants: f.variants.map((v) => (v.uid === uid ? { ...v, [field]: value } : v)),
     }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+
+    if (uploading || uploadingRows.length > 0) {
+      setError("Please wait until the photos have finished uploading.");
+      return;
+    }
 
     if (!form.image_url) {
       setError("Please upload a product image.");
@@ -480,7 +498,11 @@ export default function AdminPage() {
                     {p.variants && p.variants.length > 0 && (
                       <span className="text-xs text-muted-foreground/70">
                         {" "}
-                        ({p.variants.length} shades)
+                        ({p.variants.length} shades
+                        {p.variants.some((v) => !v.image_url) && (
+                          <span className="text-amber-600">, {p.variants.filter((v) => !v.image_url).length} without photo</span>
+                        )}
+                        )
                       </span>
                     )}
                   </td>
@@ -541,7 +563,10 @@ export default function AdminPage() {
                   </td>
                   <td className="p-3 text-muted-foreground">
                     {o.items.map((item, i) => {
-                      const itemImage = products.find((p) => p.id === item.id)?.image_url;
+                      const itemProduct = products.find((p) => p.id === item.id);
+                      const itemImage =
+                        (item.variant && itemProduct?.variants?.find((v) => v.name === item.variant)?.image_url) ||
+                        itemProduct?.image_url;
                       return (
                         <div
                           key={`${item.id}-${item.variant ?? i}`}
@@ -804,69 +829,118 @@ export default function AdminPage() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between gap-3 mb-1">
                   <label className="block text-xs font-semibold text-foreground">
                     Shades / Variants (optional)
                   </label>
-                  <button
-                    type="button"
-                    onClick={addVariantRow}
-                    className="text-xs font-semibold text-primary hover:underline"
-                  >
-                    + Add shade
-                  </button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <label className="text-xs font-semibold text-primary hover:underline cursor-pointer flex items-center gap-1">
+                      <ImagePlus size={13} />
+                      Add shades from photos
+                      <input type="file" accept="image/*" multiple onChange={handleShadePhotos} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addVariantRow}
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      + Add shade
+                    </button>
+                  </div>
                 </div>
 
-                {form.variants.length === 0 && (
+                {form.variants.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
                     No shades — this product will sell as a single item using the stock above.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Give every shade its own photo: when a customer taps a shade, the product photo switches to it.
+                    Tap a square to add or replace a shade&apos;s photo.
                   </p>
                 )}
 
                 <div className="space-y-2">
-                  {form.variants.map((variant, index) => (
-                    <div key={index} className="flex items-center gap-2 bg-secondary rounded-lg p-2">
-                      {variant.image_url ? (
-                        <img
-                          src={variant.image_url}
-                          alt={variant.name || "Shade"}
-                          className="w-10 h-10 rounded-md object-cover bg-card shrink-0"
+                  {form.variants.map((variant) => {
+                    const busy = uploadingRows.includes(variant.uid);
+                    return (
+                      <div key={variant.uid} className="flex items-center gap-2 bg-secondary rounded-lg p-2">
+                        <div className="relative shrink-0">
+                          <label
+                            className={`relative block w-14 h-14 rounded-md bg-card overflow-hidden ring-1 transition-colors ${
+                              busy ? "cursor-wait ring-border" : "cursor-pointer ring-border hover:ring-primary/60"
+                            } ${!variant.image_url && !busy ? "ring-amber-300" : ""}`}
+                            title={variant.image_url ? "Replace this shade's photo" : "Add this shade's photo"}
+                          >
+                            {variant.image_url ? (
+                              <img src={variant.image_url} alt={variant.name || "Shade"} className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="w-full h-full flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground">
+                                <Upload size={14} />
+                                Photo
+                              </span>
+                            )}
+                            {busy && (
+                              <span className="absolute inset-0 bg-white/75 flex items-center justify-center">
+                                <Loader2 size={18} className="animate-spin text-primary" />
+                              </span>
+                            )}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleVariantImageUpload(variant.uid, e)}
+                              disabled={busy}
+                              className="hidden"
+                            />
+                          </label>
+                          {variant.image_url && !busy && (
+                            <button
+                              type="button"
+                              onClick={() => removeVariantPhoto(variant.uid)}
+                              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-card border border-border shadow-sm flex items-center justify-center text-muted-foreground hover:text-destructive"
+                              aria-label="Remove this shade's photo"
+                              title="Remove this shade's photo"
+                            >
+                              <X size={11} />
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          placeholder="Shade name (e.g. Ruby Red)"
+                          value={variant.name}
+                          onChange={(e) => updateVariantRow(variant.uid, "name", e.target.value)}
+                          className="flex-1 min-w-0 px-2 py-1.5 bg-card rounded-md text-sm outline-none focus:ring-2 focus:ring-primary/30"
                         />
-                      ) : (
-                        <label className="w-10 h-10 rounded-md bg-card flex items-center justify-center shrink-0 cursor-pointer hover:bg-primary/10 transition-colors">
-                          <Upload size={13} className="text-muted-foreground" />
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleVariantImageUpload(index, e)}
-                            disabled={uploadingVariantIndex === index}
-                            className="hidden"
-                          />
-                        </label>
-                      )}
-                      <input
-                        placeholder="Shade name (e.g. Ruby Red)"
-                        value={variant.name}
-                        onChange={(e) => updateVariantRow(index, "name", e.target.value)}
-                        className="flex-1 min-w-0 px-2 py-1.5 bg-card rounded-md text-sm outline-none focus:ring-2 focus:ring-primary/30"
-                      />
-                      <input
-                        type="number"
-                        placeholder="Stock"
-                        value={variant.stock}
-                        onChange={(e) => updateVariantRow(index, "stock", e.target.value)}
-                        className="w-16 px-2 py-1.5 bg-card rounded-md text-sm outline-none focus:ring-2 focus:ring-primary/30"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeVariantRow(index)}
-                        className="p-1.5 rounded-md hover:bg-card text-destructive transition-colors shrink-0"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ))}
+                        <input
+                          type="number"
+                          placeholder="Stock"
+                          value={variant.stock}
+                          onChange={(e) => updateVariantRow(variant.uid, "stock", e.target.value)}
+                          className="w-16 px-2 py-1.5 bg-card rounded-md text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeVariantRow(variant.uid)}
+                          className="p-1.5 rounded-md hover:bg-card text-destructive transition-colors shrink-0"
+                          aria-label="Remove this shade"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
+
+                {(() => {
+                  const missing = form.variants.filter((v) => v.name.trim() && !v.image_url && !uploadingRows.includes(v.uid));
+                  if (missing.length === 0) return null;
+                  return (
+                    <p className="mt-2 text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-2">
+                      No photo yet for: <strong>{missing.map((v) => v.name.trim()).join(", ")}</strong>. Customers who pick{" "}
+                      {missing.length === 1 ? "this shade" : "these shades"} will see the main product photo instead.
+                    </p>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -920,10 +994,16 @@ export default function AdminPage() {
 
               <button
                 type="submit"
-                disabled={saving || uploading}
+                disabled={saving || uploading || uploadingRows.length > 0}
                 className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60 mt-2"
               >
-                {saving ? "Saving..." : editingId ? "Save Changes" : "Create Product"}
+                {uploading || uploadingRows.length > 0
+                  ? "Uploading photos..."
+                  : saving
+                  ? "Saving..."
+                  : editingId
+                  ? "Save Changes"
+                  : "Create Product"}
               </button>
             </form>
           </div>

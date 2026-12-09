@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { RichText, Run } from "./types";
 import { cssColor } from "./colors";
+import { fontFamilyCss } from "./fonts";
 import { safeHref } from "./links";
 
 export type Tokens = Record<string, string>;
@@ -65,13 +66,27 @@ export function RichTextView({ text, tokens }: { text: RichText | undefined | nu
         const deco = [r.u ? "underline" : "", r.s ? "line-through" : ""].filter(Boolean).join(" ");
         if (deco) style.textDecoration = deco;
         if (r.c) style.color = cssColor(r.c);
-        const plain = !r.b && !r.i && !deco && !r.c;
+        const fontAttrs: Record<string, string> = {};
+        if (r.f) {
+          style.fontFamily = fontFamilyCss(r.f);
+          fontAttrs["data-f"] = r.f;
+        }
+        const z = typeof r.z === "number" && Number.isFinite(r.z) && r.z > 0 && r.z !== 1 ? Math.min(4, r.z) : 0;
+        if (z) {
+          // a bigger (or smaller) letter, centred on the capitals so the line keeps its height
+          style.fontSize = `${z}em`;
+          style.lineHeight = 0;
+          style.verticalAlign = `${((-0.35 * (z - 1)) / z).toFixed(3)}em`;
+          fontAttrs["data-z"] = String(z);
+        }
+        const plain = !r.b && !r.i && !deco && !r.c && !r.f && !z;
         if (r.h) {
           const href = safeHref(r.h);
           const external = /^https?:/i.test(href);
           return (
             <a
               key={key}
+              {...fontAttrs}
               href={href || undefined}
               style={{ textDecoration: "underline", ...style }}
               target={external ? "_blank" : undefined}
@@ -83,7 +98,7 @@ export function RichTextView({ text, tokens }: { text: RichText | undefined | nu
         }
         if (plain) return <Fragment key={key}>{content}</Fragment>;
         return (
-          <span key={key} style={style}>
+          <span key={key} style={style} {...fontAttrs}>
             {content}
           </span>
         );
@@ -99,7 +114,16 @@ export function RichTextView({ text, tokens }: { text: RichText | undefined | nu
 type Fmt = Omit<Run, "t">;
 
 function sameFmt(a: Fmt, b: Fmt) {
-  return !!a.b === !!b.b && !!a.i === !!b.i && !!a.u === !!b.u && !!a.s === !!b.s && (a.c ?? "") === (b.c ?? "") && (a.h ?? "") === (b.h ?? "");
+  return (
+    !!a.b === !!b.b &&
+    !!a.i === !!b.i &&
+    !!a.u === !!b.u &&
+    !!a.s === !!b.s &&
+    (a.c ?? "") === (b.c ?? "") &&
+    (a.h ?? "") === (b.h ?? "") &&
+    (a.f ?? "") === (b.f ?? "") &&
+    (a.z ?? 0) === (b.z ?? 0)
+  );
 }
 
 export function domToRuns(root: HTMLElement): Run[] {
@@ -146,6 +170,9 @@ export function domToRuns(root: HTMLElement): Run[] {
     }
     if (tag === "FONT" && el.getAttribute("color")) f.c = el.getAttribute("color") ?? undefined;
     if (st.color) f.c = st.color;
+    // a letter in its own font / size (set by the site, kept while editing)
+    if (el.dataset.f) f.f = el.dataset.f;
+    if (el.dataset.z && Number(el.dataset.z) > 0) f.z = Number(el.dataset.z);
     const block = tag === "DIV" || tag === "P" || tag === "LI";
     if (block && !endsWithBreak()) push("\n", fmt);
     el.childNodes.forEach((c) => walk(c, f));

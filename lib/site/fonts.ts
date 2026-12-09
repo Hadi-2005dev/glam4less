@@ -21,6 +21,8 @@ export const FONTS: FontDef[] = [
   { name: "Playfair Display", category: "serif", cssVar: "--font-playfair-display", fallback: SERIF },
   { name: "DM Sans", category: "sans", cssVar: "--font-dm-sans", fallback: SANS },
   { name: "Great Vibes", category: "script", cssVar: "--font-great-vibes", fallback: SCRIPT },
+  { name: "Jost", category: "sans", cssVar: "--font-jost", fallback: SANS },
+  { name: "Gilda Display", category: "serif", cssVar: "--font-gilda-display", fallback: SERIF },
 
   { name: "Cormorant Garamond", category: "serif", google: "Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400", fallback: SERIF },
   { name: "Lora", category: "serif", google: "Lora:ital,wght@0,400;0,500;0,600;0,700;1,400", fallback: SERIF },
@@ -43,7 +45,8 @@ export const FONTS: FontDef[] = [
   { name: "Nunito", category: "sans", google: "Nunito:ital,wght@0,300;0,400;0,600;0,700;1,400", fallback: SANS },
   { name: "Quicksand", category: "sans", google: "Quicksand:wght@300;400;500;600;700", fallback: SANS },
   { name: "Outfit", category: "sans", google: "Outfit:wght@300;400;500;600;700", fallback: SANS },
-  { name: "Jost", category: "sans", google: "Jost:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400", fallback: SANS },
+  { name: "Noto Serif Display", category: "serif", google: "Noto+Serif+Display:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400", fallback: SERIF },
+  { name: "Prata", category: "serif", google: "Prata", fallback: SERIF },
 
   { name: "Dancing Script", category: "script", google: "Dancing+Script:wght@400;500;600;700", fallback: SCRIPT },
   { name: "Pacifico", category: "script", google: "Pacifico", fallback: SCRIPT },
@@ -103,16 +106,24 @@ export function themeFontVars(theme: Theme) {
   };
 }
 
+function runFonts(text: unknown, add: (name: string | undefined) => void) {
+  if (Array.isArray(text)) for (const r of text) if (r && typeof r === "object") add((r as { f?: string }).f);
+}
+
 /** Google Fonts stylesheet URLs needed by the content (one per family). */
 export function fontStylesheets(content: SiteContent): string[] {
   const names = new Set<string>([content.theme.fonts.display, content.theme.fonts.sans, content.theme.fonts.script]);
-  if (content.header.navFontFamily && !content.header.navFontFamily.startsWith("theme:")) {
-    names.add(content.header.navFontFamily);
-  }
+  const add = (name: string | undefined) => {
+    if (name && !name.startsWith("theme:")) names.add(name);
+  };
+  add(content.header.navFontFamily);
+  add(content.settings.productCard.titleFont);
+  if (content.header.logo.mode === "text") add(content.header.logo.font);
+  runFonts(content.header.logo.text, add);
+  runFonts(content.header.topbar.text, add);
   for (const n of allNodes(content)) {
-    for (const s of [n.style, n.mobile]) {
-      if (s?.fontFamily && !s.fontFamily.startsWith("theme:")) names.add(s.fontFamily);
-    }
+    for (const s of [n.style, n.mobile]) add(s?.fontFamily);
+    runFonts(n.props.text, add);
   }
   const urls: string[] = [];
   for (const name of names) {

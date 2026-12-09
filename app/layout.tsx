@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display, DM_Sans, Great_Vibes } from "next/font/google";
+import { Playfair_Display, DM_Sans, Great_Vibes, Jost, Gilda_Display } from "next/font/google";
 import { CartProvider } from "./context/CartContext";
 import { VisitTracker } from "./components/VisitTracker";
 import { SiteProvider } from "./components/site/SiteProvider";
@@ -11,13 +11,28 @@ const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
 });
 
+// Fonts of the current theme are preloaded; the others stay available
+// (the editor can switch back to them) but only download when used.
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
+  preload: false,
 });
 
 const greatVibes = Great_Vibes({
   variable: "--font-great-vibes",
+  subsets: ["latin"],
+  weight: "400",
+  preload: false,
+});
+
+const jost = Jost({
+  variable: "--font-jost",
+  subsets: ["latin"],
+});
+
+const gildaDisplay = Gilda_Display({
+  variable: "--font-gilda-display",
   subsets: ["latin"],
   weight: "400",
 });
@@ -43,7 +58,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${playfairDisplay.variable} ${dmSans.variable} ${greatVibes.variable} h-full antialiased`}
+      className={`${playfairDisplay.variable} ${dmSans.variable} ${greatVibes.variable} ${jost.variable} ${gildaDisplay.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

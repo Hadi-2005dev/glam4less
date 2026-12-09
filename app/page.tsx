@@ -17,6 +17,7 @@ import { NodesWithStyles } from "./components/site/RenderNodes";
 import { HomeNavContext, type HomeNav } from "./components/site/SmartLink";
 import { useSite } from "./components/site/SiteProvider";
 import { T } from "./components/site/T";
+import { rememberOrder } from "./components/MyOrders";
 import { useCart } from "./context/CartContext";
 import { type Product, type CartItem, getDeliveryFee, buildWhatsAppMessage } from "./components/product";
 
@@ -61,6 +62,11 @@ function AppContent() {
     setCategory(cat || "All");
     setSearch(q ?? "");
     setPage("catalog");
+    // "/?cart=open" (cart icon of the other pages) opens the cart right away
+    if (searchParams.get("cart") === "open") {
+      if (window.innerWidth >= 768) setCartOpen(true);
+      else setPage("cart");
+    }
   }, [searchParams]);
 
   const handleCategoryChange = (cat: string) => {
@@ -179,6 +185,8 @@ function AppContent() {
     setCartOpen(false);
     setPage("confirmation");
 
+    const orderTotal = totalPrice + getDeliveryFee(totalPrice, delivery.fee, delivery.threshold);
+    const itemCount = cart.reduce((n, item) => n + item.quantity, 0);
     supabase
       .from("orders")
       .insert({
@@ -194,10 +202,11 @@ function AppContent() {
           quantity,
           variant: variantName ?? null,
         })),
-        total: totalPrice + getDeliveryFee(totalPrice, delivery.fee, delivery.threshold),
+        total: orderTotal,
       })
       .then(({ error }) => {
         if (error) console.error("Failed to save order:", error);
+        else rememberOrder({ id: orderId, at: new Date().toISOString(), total: orderTotal, items: itemCount });
       });
   };
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSite } from "./site/SiteProvider";
 import { T } from "./site/T";
+import { productTitleStyle } from "@/lib/site/cards";
 import {
   Star,
   ChevronLeft,
@@ -177,9 +178,11 @@ export function ProductDetail({
   onBack: () => void;
   onAddToCart: (p: Product, qty: number, variantName?: string) => void;
 }) {
-  const hasVariants = !!product.variants && product.variants.length > 0;
+  const variants = product.variants ?? [];
+  const hasVariants = variants.length > 0;
+  // Start on the first shade that can actually be bought.
   const [selectedVariant, setSelectedVariant] = useState<string | undefined>(
-    hasVariants ? product.variants![0].name : undefined
+    (variants.find((v) => v.stock > 0) ?? variants[0])?.name
   );
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
@@ -189,8 +192,18 @@ export function ProductDetail({
   const placeholderBg = placeholderBgFor(product.id);
 
   const stock = getVariantStock(product, selectedVariant);
-  const displayImage =
-    product.variants?.find((v) => v.name === selectedVariant)?.image_url || product.image_url;
+  const displayImage = variants.find((v) => v.name === selectedVariant)?.image_url || product.image_url;
+  const shadePhotos = variants.some((v) => !!v.image_url);
+
+  // Load every shade photo up front so switching shades shows the new photo at once.
+  useEffect(() => {
+    for (const v of product.variants ?? []) {
+      if (v.image_url) {
+        const img = new Image();
+        img.src = v.image_url;
+      }
+    }
+  }, [product]);
 
   const handleAdd = () => {
     onAddToCart(product, quantity, selectedVariant);
@@ -247,9 +260,10 @@ export function ProductDetail({
         <div className="md:sticky md:top-20 md:self-start">
           <div className={`aspect-square md:aspect-[4/5] ${placeholderBg} md:rounded-2xl overflow-hidden`}>
             <img
+              key={displayImage}
               src={displayImage}
-              alt={product.title}
-              className="w-full h-full object-contain"
+              alt={selectedVariant ? `${product.title} — ${selectedVariant}` : product.title}
+              className="w-full h-full object-contain g4l-photo-in"
             />
           </div>
         </div>
@@ -266,10 +280,7 @@ export function ProductDetail({
             </span>
           )}
           <p className="text-sm text-muted-foreground mb-1">{product.category}</p>
-          <h1
-            className="text-2xl md:text-3xl font-bold text-foreground mb-3 leading-tight"
-            style={{ fontFamily: "var(--font-display-family)" }}
-          >
+          <h1 className="text-2xl md:text-3xl text-foreground mb-3 leading-tight" style={productTitleStyle(content.settings.productCard)}>
             {product.title}
           </h1>
 
@@ -304,26 +315,41 @@ export function ProductDetail({
                 {selectedVariant ? `: ${selectedVariant}` : ""}
               </span>
               <div className="flex flex-wrap gap-2 mt-2">
-                {product.variants!.map((variant) => (
-                  <button
-                    key={variant.name}
-                    onClick={() => {
-                      setSelectedVariant(variant.name);
-                      setQuantity(1);
-                    }}
-                    disabled={variant.stock === 0}
-                    className={`px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${
-                      variant.stock === 0
-                        ? "opacity-40 cursor-not-allowed border-border text-muted-foreground"
-                        : selectedVariant === variant.name
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border text-foreground hover:border-primary/50"
-                    }`}
-                  >
-                    {variant.name}
-                    {variant.stock === 0 ? <T k="product.variantOut" /> : ""}
-                  </button>
-                ))}
+                {variants.map((variant) => {
+                  const active = selectedVariant === variant.name;
+                  return (
+                    <button
+                      key={variant.name}
+                      onClick={() => {
+                        setSelectedVariant(variant.name);
+                        setQuantity(1);
+                      }}
+                      disabled={variant.stock === 0}
+                      aria-pressed={active}
+                      className={`flex items-center gap-2 rounded-xl text-sm font-medium border transition-colors ${
+                        shadePhotos ? "pl-1.5 pr-3 py-1.5" : "px-3 py-2"
+                      } ${
+                        variant.stock === 0
+                          ? "opacity-40 cursor-not-allowed border-border text-muted-foreground"
+                          : active
+                          ? "border-primary bg-primary/10 text-primary ring-1 ring-primary"
+                          : "border-border text-foreground hover:border-primary/50"
+                      }`}
+                    >
+                      {shadePhotos &&
+                        (variant.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={variant.image_url} alt="" className="w-8 h-8 rounded-lg object-cover bg-white shrink-0" />
+                        ) : (
+                          <span className="w-8 h-8 rounded-lg bg-muted shrink-0" aria-hidden />
+                        ))}
+                      <span>
+                        {variant.name}
+                        {variant.stock === 0 ? <T k="product.variantOut" /> : ""}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -356,7 +382,7 @@ export function ProductDetail({
           <button
             onClick={handleAdd}
             disabled={stock === 0}
-            className={`w-full py-4 rounded-2xl text-base font-semibold transition-all duration-200 flex items-center justify-center gap-2 active:scale-[0.98] ${
+            className={`w-full py-4 g4l-cta text-base font-semibold transition-all duration-200 flex items-center justify-center gap-2 active:scale-[0.98] ${
               stock === 0
                 ? "bg-muted text-muted-foreground cursor-not-allowed"
                 : added

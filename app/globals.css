@@ -253,6 +253,12 @@ picture:has(> .g4l-media) {
 .g4l-hd-logo-m {
   height: var(--hd-logo-mh);
 }
+.g4l-hd-logotext-d {
+  font-size: calc(var(--hd-logo-fs) * 0.85);
+}
+.g4l-hd-logotext-m {
+  font-size: var(--hd-logo-mfs);
+}
 .g4l-hd-nav {
   background: color-mix(in oklab, var(--hd-nav-bg) 95%, transparent);
 }
@@ -263,6 +269,9 @@ picture:has(> .g4l-media) {
   .g4l-hd-logo-d {
     height: var(--hd-logo-h);
   }
+  .g4l-hd-logotext-d {
+    font-size: var(--hd-logo-fs);
+  }
   .g4l-hd-navrow {
     gap: var(--hd-gap);
   }
@@ -270,7 +279,7 @@ picture:has(> .g4l-media) {
 .g4l-hd-link {
   font-size: var(--hd-fs);
   font-family: var(--hd-font);
-  color: color-mix(in oklab, var(--hd-color) 80%, transparent);
+  color: color-mix(in oklab, var(--hd-color) 92%, transparent);
 }
 .g4l-hd-link:hover {
   color: var(--hd-color);
@@ -352,6 +361,20 @@ html.g4l-anim [data-anim]:not(.anim-in) {
 @keyframes g4l-loop-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
 @keyframes g4l-shine { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
 @keyframes g4l-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* product cards: sizes come from Thème → Fiches produit, a bit smaller on phones */
+.g4l-card-title { font-size: var(--ct-fs, 15px); }
+.g4l-card-price { font-size: var(--cp-fs, 17px); }
+.g4l-card-btn { font-size: 13.5px; font-weight: 500; letter-spacing: 0.05em; padding: 9px 26px; min-width: min(100%, 164px); }
+@media (max-width: 639px) {
+  .g4l-card-title { font-size: calc(var(--ct-fs, 15px) * 0.9); }
+  .g4l-card-price { font-size: calc(var(--cp-fs, 17px) * 0.92); }
+  .g4l-card-btn { font-size: 11.5px; padding: 8px 14px; letter-spacing: 0.04em; min-width: min(100%, 118px); }
+}
+/* main buttons (add to cart, checkout) follow Thème → Arrondi des boutons */
+.g4l-cta { border-radius: var(--btn-radius, 1rem); }
+/* product page: the photo of the chosen shade fades in */
+.g4l-photo-in { animation: g4l-in-fade 0.35s ease both; }
+@media (prefers-reduced-motion: reduce) { .g4l-photo-in { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
   html.g4l-anim [data-anim]:not(.anim-in) { opacity: 1; }
   [data-anim], [class^="n-"], [class*=" n-"], [class^="n-"]::after, [class*=" n-"]::after { animation: none !important; }

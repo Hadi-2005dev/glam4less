@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import type { HeaderConfig, LinkTarget, NavItem } from "@/lib/site/types";
 import { cssColor } from "@/lib/site/colors";
 import { fontFamilyCss } from "@/lib/site/fonts";
@@ -35,6 +35,8 @@ function headerVars(h: HeaderConfig): CSSProperties {
     "--hd-mh": `${h.mobileHeight}px`,
     "--hd-logo-h": `${h.logo.height}px`,
     "--hd-logo-mh": `${h.logo.mobileHeight}px`,
+    "--hd-logo-fs": `${h.logo.size || 48}px`,
+    "--hd-logo-mfs": `${h.logo.mobileSize || 28}px`,
     "--hd-fs": `${h.navFontSize}px`,
     "--hd-font": fontFamilyCss(h.navFontFamily) ?? "inherit",
     "--hd-gap": `${h.navGap}px`,
@@ -124,9 +126,51 @@ function CartIconButton({ onClick }: { onClick?: () => void }) {
     );
   }
   return (
-    <Link href="/" aria-label={t("cart.open")} className={cls} {...target("icons", "Icônes")}>
+    <Link href="/?cart=open" aria-label={t("cart.open")} className={cls} {...target("icons", "Icônes")}>
       {inner}
     </Link>
+  );
+}
+
+/** Shop logo: an image, or the shop name written with a font (one letter can have its own color). */
+function HeaderLogo({ mobile = false }: { mobile?: boolean }) {
+  const { content, tokens, editing } = useSite();
+  const lg = content.header.logo;
+  const revision = useRevision("header:logo");
+  if (lg.mode === "text") {
+    return (
+      <span
+        className={`${mobile ? "g4l-hd-logotext-m" : "g4l-hd-logotext-d"} block whitespace-nowrap leading-none`}
+        style={{
+          fontFamily: fontFamilyCss(lg.font) ?? "var(--font-display-family)",
+          fontWeight: lg.weight || 400,
+          letterSpacing: lg.letterSpacing ? `${lg.letterSpacing}px` : undefined,
+          color: cssColor(lg.color),
+        }}
+      >
+        <span key={`${revision}-${hashKey(lg.text)}`} data-edit-text={editing ? "1" : undefined} data-edit-rich="1">
+          <RichTextView text={lg.text} tokens={tokens} />
+        </span>
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={lg.src} alt={lg.alt} className={`${mobile ? "g4l-hd-logo-m" : "g4l-hd-logo-d"} w-auto`} draggable={false} />
+  );
+}
+
+function AccountButton() {
+  const { content, t } = useSite();
+  return (
+    <SmartLink
+      link={content.header.accountLink}
+      className="w-10 h-10 flex items-center justify-center g4l-hd-icon transition-colors"
+      ariaLabel={t("orders.title")}
+      attrs={target("icons", "Icônes")}
+    >
+      <User size={26} strokeWidth={1.5} />
+    </SmartLink>
   );
 }
 
@@ -215,11 +259,13 @@ export function MainHeader({ search, setSearch, category, showMobileSearch = fal
             ariaLabel={`${content.settings.siteName} home`}
             attrs={target("logo", "Logo")}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={h.logo.src} alt={h.logo.alt} className="g4l-hd-logo-d w-auto" draggable={false} />
+            <HeaderLogo />
           </SmartLink>
 
-          <CartIconButton onClick={onCartClick} />
+          <div className="flex items-center gap-3">
+            {h.showAccount && <AccountButton />}
+            <CartIconButton onClick={onCartClick} />
+          </div>
         </div>
       </div>
 
@@ -326,8 +372,7 @@ export function MainHeader({ search, setSearch, category, showMobileSearch = fal
             <Menu size={24} strokeWidth={1.5} />
           </button>
           <SmartLink link={HOME_LINK} ariaLabel={`${content.settings.siteName} home`} attrs={target("logo", "Logo")}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={h.logo.src} alt={h.logo.alt} className="g4l-hd-logo-m w-auto" draggable={false} />
+            <HeaderLogo mobile />
           </SmartLink>
           <CartIconButton onClick={onCartClick} />
         </div>
@@ -381,68 +426,102 @@ export function CategoryPills({ category, onPick }: { category: string; onPick: 
 }
 
 /**
- * Plain header of the secondary pages: "Back to shop" (about, shipping, order
- * tracking), or the small logo + cart (product page).
+ * Plain header of the secondary pages: "Back to shop" on the left (about,
+ * shipping, order tracking), the small logo + shop name in the middle and
+ * search + cart on the right. The product page ("brand") has no back link
+ * (the page has its own).
  */
 export function SimpleHeader({ variant = "back" }: { variant?: "back" | "brand" }) {
-  const { content } = useSite();
+  const { content, t } = useSite();
   const { totalItems } = useCart();
+  const router = useRouter();
   const s = content.header.simple;
   const revision = useRevision("header:simple");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const style = {
     background: `color-mix(in oklab, ${cssColor(s.bg) ?? "var(--card)"} 95%, transparent)`,
   } as CSSProperties;
+  const showBrand = variant === "brand" || s.showLogo;
 
-  const brand = (
-    <Link href="/" className="flex items-center gap-2 group" {...target("logo", "Logo")}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={s.icon || "/icon.png"} alt={content.settings.siteName} className="w-7 h-7 rounded-full" />
-      <span className="text-xl font-bold text-primary tracking-wide" style={{ fontFamily: "var(--font-display-family)" }}>
-        {content.settings.siteName}
-      </span>
-    </Link>
-  );
-
-  if (variant === "brand") {
-    return (
-      <header
-        className="sticky top-0 z-40 backdrop-blur-md border-b border-border flex items-center justify-between px-4 md:px-6 lg:px-10 h-16"
-        style={style}
-        {...target("simple", "En-tête simple")}
-      >
-        {brand}
-        <Link
-          href="/"
-          className="relative w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors"
-        >
-          <ShoppingBag size={18} className="text-foreground" />
-          {totalItems > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-primary text-primary-foreground rounded-full text-[9px] font-bold flex items-center justify-center">
-              {totalItems}
-            </span>
-          )}
-        </Link>
-      </header>
-    );
-  }
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    router.push(q ? `/?search=${encodeURIComponent(q)}` : "/?category=All");
+  };
 
   return (
-    <header
-      className="sticky top-0 z-40 backdrop-blur-md border-b border-border flex items-center gap-4 px-4 md:px-6 lg:px-10 h-16"
-      style={style}
-      {...target("simple", "En-tête simple")}
-    >
-      <Link
-        href="/"
-        className="g4l-simple-back flex items-center gap-1.5 text-sm transition-colors"
-        style={{ "--simple-color": cssColor(s.color) } as CSSProperties}
-      >
-        <ChevronLeft size={16} />
-        <span key={`${revision}-${hashKey(s.backLabel)}`} data-edit-text="1">
-          {s.backLabel}
-        </span>
-      </Link>
-      {s.showLogo && <div className="ml-auto">{brand}</div>}
+    <header className="sticky top-0 z-40 backdrop-blur-md border-b border-border" style={style} {...target("simple", "En-tête simple")}>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:px-6 lg:px-10 h-16">
+        <div className="min-w-0">
+          {variant === "back" && (
+            <Link
+              href="/"
+              className="g4l-simple-back inline-flex items-center gap-1.5 text-sm transition-colors max-w-full"
+              style={{ "--simple-color": cssColor(s.color) } as CSSProperties}
+            >
+              <ChevronLeft size={16} className="shrink-0" />
+              <span key={`${revision}-${hashKey(s.backLabel)}`} data-edit-text="1" className="truncate">
+                {s.backLabel}
+              </span>
+            </Link>
+          )}
+        </div>
+
+        <div>
+          {showBrand && (
+            <Link href="/" className="flex items-center gap-2" {...target("logo", "Logo")}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.icon || "/icon.png"} alt="" className="w-7 h-7 rounded-full object-cover" />
+              <span
+                className="text-lg md:text-xl font-bold tracking-wide whitespace-nowrap"
+                style={{ fontFamily: "var(--font-display-family)", color: cssColor(s.brandColor) ?? "var(--primary)" }}
+              >
+                {content.settings.siteName}
+              </span>
+            </Link>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-1">
+          {s.showIcons && (
+            <>
+              <button
+                type="button"
+                onClick={() => setSearchOpen((o) => !o)}
+                aria-label={t("catalog.searchPlaceholder")}
+                className="w-10 h-10 flex items-center justify-center text-foreground hover:opacity-70 transition-opacity"
+              >
+                <Search size={21} strokeWidth={1.6} />
+              </button>
+              <Link href="/?cart=open" aria-label={t("cart.open")} className="relative w-10 h-10 flex items-center justify-center text-foreground hover:opacity-70 transition-opacity">
+                <ShoppingBag size={21} strokeWidth={1.6} />
+                {totalItems > 0 && (
+                  <span className="absolute top-0.5 right-0 min-w-4 h-4 px-1 bg-foreground text-background rounded-full text-[9px] font-bold flex items-center justify-center">
+                    {totalItems}
+                  </span>
+                )}
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+
+      {searchOpen && (
+        <form onSubmit={submit} className="px-4 pb-3 md:px-6 lg:px-10 flex justify-center">
+          <div className="relative w-full max-w-md">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              autoFocus
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("catalog.searchPlaceholder")}
+              className="w-full pl-9 pr-4 py-2.5 bg-white rounded-full text-sm outline-none border border-border focus:ring-2 focus:ring-primary/20 text-foreground placeholder:text-muted-foreground"
+            />
+          </div>
+        </form>
+      )}
     </header>
   );
 }

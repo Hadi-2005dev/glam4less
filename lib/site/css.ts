@@ -186,6 +186,10 @@ function boxDecls(s: StyleProps, scale: boolean, d: Decls) {
   spacing("margin", s.margin, scale, d);
   if (s.width) d.width = len(s.width, scale);
   if (s.maxWidth) d["max-width"] = len(s.maxWidth, scale);
+  if (s.grow !== undefined) {
+    // no min-width:0 here: the element never gets narrower than its longest word
+    d.flex = s.grow ? "1 1 0%" : "0 1 auto";
+  }
   if (s.height) d.height = len(s.height, scale);
   if (s.minHeight) d["min-height"] = len(s.minHeight, scale);
   backgroundDecls(s.background, d);
@@ -342,7 +346,7 @@ function rules(node: Node, s: StyleProps, ctx: CssCtx, bp: "desktop" | "mobile")
       if (variant === "solid" && bp === "desktop") {
         base["background-color"] = "var(--primary)";
         base.color = "var(--primary-foreground)";
-        base["border-radius"] = "9999px";
+        base["border-radius"] = "var(--btn-radius, 9999px)";
         base["padding-top"] = px(12, scale);
         base["padding-bottom"] = px(12, scale);
         base["padding-left"] = px(24, scale);
@@ -351,7 +355,7 @@ function rules(node: Node, s: StyleProps, ctx: CssCtx, bp: "desktop" | "mobile")
       } else if (variant === "outline" && bp === "desktop") {
         base.border = `${px(2, scale)} solid currentColor`;
         base.color = "var(--primary)";
-        base["border-radius"] = "9999px";
+        base["border-radius"] = "var(--btn-radius, 9999px)";
         base["padding-top"] = px(10, scale);
         base["padding-bottom"] = px(10, scale);
         base["padding-left"] = px(22, scale);
@@ -435,6 +439,19 @@ function rules(node: Node, s: StyleProps, ctx: CssCtx, bp: "desktop" | "mobile")
           flex: "1",
           "max-width": px(260, scale),
           background: cssColor(String(p.lineColor || "")) ?? "color-mix(in srgb, var(--glam-line) 50%, transparent)",
+        };
+      } else if (deco === "line") {
+        typography(s, scale, root);
+        hiddenDecls(s, "flex", ctx, root);
+        root["align-items"] = "center";
+        root.gap = px(num(p.lineGap) ? p.lineGap : bp === "mobile" ? 14 : 28, scale);
+        // the text keeps its width and only wraps when the line has no room left
+        out[" > .g4l-hl-text"] = { flex: "0 1 auto" };
+        out[" > .g4l-hl-line"] = {
+          flex: "1",
+          "min-width": px(24, scale),
+          height: "0",
+          "border-top": `${px(Number(p.lineThickness) || 1, scale)} solid ${cssColor(String(p.lineColor || "")) ?? "var(--glam-line)"}`,
         };
       } else {
         typography(s, scale, root);
@@ -626,6 +643,8 @@ export function themeCss(theme: Theme): string {
   }
   for (const [k, v] of Object.entries(themeFontVars(theme))) vars.push(`${k}:${v}`);
   vars.push(`--radius:${num(theme.radius) ? theme.radius : 16}px`);
+  const br = num(theme.buttonRadius) ? theme.buttonRadius : 999;
+  vars.push(`--btn-radius:${br >= 999 ? "9999px" : `${br}px`}`);
   const base = num(theme.baseFontSize) && theme.baseFontSize !== 16 ? `html{font-size:${theme.baseFontSize}px}` : "";
   return `:root{${vars.join(";")}}${base}`;
 }

@@ -349,6 +349,11 @@ export function NodeInspector({ id }: { id: string }) {
                     <Select value={eff.aspectRatio ?? "auto"} onChange={(v) => setStyle({ aspectRatio: v === "auto" ? undefined : v })} options={RATIOS} />
                   </SF>
                 )}
+                {!inCanvas && found.parent && CONTAINERS.has(found.parent.type) && (
+                  <SF k="grow" label="Remplir l'espace disponible" hint="Dans une rangée : l'élément prend toute la place restante (ex. un titre avec une ligne qui va jusqu'au lien)">
+                    <Toggle checked={!!eff.grow} onChange={(v) => setStyle({ grow: v || undefined })} label={eff.grow ? "Oui" : "Non"} />
+                  </SF>
+                )}
                 {!inCanvas && (
                   <SF k="align" label="Placement dans son bloc">
                     <Segmented
@@ -830,14 +835,30 @@ function ContentTab({
               </Field>
               <Field label="Décoration">
                 <Segmented
-                  value={p.decoration === "flourish" ? "flourish" : "none"}
+                  value={p.decoration === "flourish" || p.decoration === "line" ? (p.decoration as string) : "none"}
                   onChange={(v) => setProps({ decoration: v === "none" ? undefined : v })}
                   options={[
                     { value: "none", label: "Aucune" },
+                    { value: "line", label: "Titre ——" },
                     { value: "flourish", label: "Lignes ✦ ♡" },
                   ]}
                 />
               </Field>
+              {p.decoration === "line" && (
+                <>
+                  <Field label="Couleur de la ligne">
+                    <ColorInput value={p.lineColor as string | undefined} onChange={(v) => setProps({ lineColor: v })} />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label="Épaisseur">
+                      <NumberInput value={Number(p.lineThickness) || 1} onChange={(v) => setProps({ lineThickness: v || undefined })} min={1} max={8} unit="px" slider={false} />
+                    </Field>
+                    <Field label="Espace avant la ligne">
+                      <NumberInput value={p.lineGap as number | undefined} onChange={(v) => setProps({ lineGap: v })} max={120} unit="px" slider={false} placeholder="auto" />
+                    </Field>
+                  </div>
+                </>
+              )}
               {p.decoration === "flourish" && (
                 <>
                   <Toggle checked={p.heart !== false} onChange={(v) => setProps({ heart: v })} label="Petit cœur après le titre" />
@@ -1164,6 +1185,9 @@ function ProductsEditor({ node, p, setProps }: { node: Node; p: Record<string, u
           <Field label="Nombre maximum" hint="0 = tous">
             <NumberInput value={Number(p.limit) || 0} onChange={(v) => setProps({ limit: v || 0 })} max={60} placeholder="tous" />
           </Field>
+          {Number(p.limit) > 0 && p.source !== "all" && (
+            <Toggle checked={!!p.fill} onChange={(v) => setProps({ fill: v || undefined })} label="S'il en manque, compléter avec d'autres produits" />
+          )}
         </>
       )}
       <div className="grid grid-cols-2 gap-2">

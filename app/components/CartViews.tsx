@@ -76,7 +76,7 @@ function CartContent({
         </p>
         <button
           onClick={onContinue}
-          className="px-6 py-3 bg-primary text-primary-foreground rounded-full font-semibold text-sm hover:bg-primary/90 transition-colors"
+          className="px-6 py-3 bg-primary text-primary-foreground g4l-cta font-semibold text-sm hover:bg-primary/90 transition-colors"
         >
           <T k="cart.emptyButton" />
         </button>
@@ -166,7 +166,7 @@ function CartContent({
         </div>
         <button
           onClick={onCheckout}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-2xl font-semibold text-base hover:bg-primary/90 active:scale-[0.98] transition-all"
+          className="w-full py-4 bg-primary text-primary-foreground g4l-cta font-semibold text-base hover:bg-primary/90 active:scale-[0.98] transition-all"
         >
           <T k="cart.checkout" />
         </button>
@@ -435,7 +435,7 @@ export function CheckoutPage({
             <button
               onClick={onPlaceOrder}
               disabled={!isValid}
-              className={`w-full py-4 rounded-2xl font-semibold text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+              className={`w-full py-4 g4l-cta font-semibold text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
                 isValid
                   ? "bg-[#25D366] text-white hover:bg-[#20bc5a]"
                   : "bg-muted text-muted-foreground cursor-not-allowed"
@@ -514,7 +514,7 @@ export function CheckoutPage({
           <button
             onClick={onPlaceOrder}
             disabled={!isValid}
-            className={`hidden md:flex w-full mt-4 py-4 rounded-2xl font-semibold text-base items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+            className={`hidden md:flex w-full mt-4 py-4 g4l-cta font-semibold text-base items-center justify-center gap-2 transition-all active:scale-[0.98] ${
               isValid
                 ? "bg-[#25D366] text-white hover:bg-[#20bc5a]"
                 : "bg-muted text-muted-foreground cursor-not-allowed"
@@ -650,7 +650,7 @@ export function ConfirmationPage({
         {orderId && (
           <Link
             href={`/order/${orderId}`}
-            className="block w-full text-center py-3.5 mb-3 border-2 border-primary text-primary rounded-2xl font-semibold text-sm hover:bg-primary/5 transition-colors"
+            className="block w-full text-center py-3.5 mb-3 border-2 border-primary text-primary g4l-cta font-semibold text-sm hover:bg-primary/5 transition-colors"
           >
             <T k="confirm.track" />
           </Link>
@@ -658,7 +658,7 @@ export function ConfirmationPage({
 
         <button
           onClick={onContinueShopping}
-          className="w-full py-4 bg-primary text-primary-foreground rounded-2xl font-semibold text-base hover:bg-primary/90 active:scale-[0.98] transition-all"
+          className="w-full py-4 bg-primary text-primary-foreground g4l-cta font-semibold text-base hover:bg-primary/90 active:scale-[0.98] transition-all"
         >
           <T k="confirm.continue" />
         </button>

@@ -716,8 +716,17 @@ export function LinkInput({ value, onChange, content }: { value: LinkTarget | un
       {link.type === "whatsapp" && (
         <TextInput value={link.value ?? ""} onChange={(v) => set({ value: v })} placeholder="Message pré-rempli (facultatif)" />
       )}
+      {(link.type === "instagram" || link.type === "tiktok" || link.type === "facebook") && (
+        <p className="text-[11px] text-zinc-500">
+          L&apos;adresse du compte se règle dans Réglages → Réseaux sociaux
+          {!(link.type === "instagram" ? content.settings.instagramUrl : link.type === "tiktok" ? content.settings.tiktokUrl : content.settings.facebookUrl) && (
+            <strong className="text-amber-700"> (pas encore renseignée : le lien ne marche pas encore)</strong>
+          )}
+          .
+        </p>
+      )}
       {link.type !== "none" && link.type !== "products" && link.type !== "category" && link.type !== "page" && (
-        <Toggle checked={link.newTab ?? (link.type === "url" || link.type === "whatsapp" || link.type === "instagram")} onChange={(v) => set({ newTab: v })} label="Ouvrir dans un nouvel onglet" />
+        <Toggle checked={link.newTab ?? (link.type === "url" || link.type === "whatsapp" || link.type === "instagram" || link.type === "tiktok" || link.type === "facebook")} onChange={(v) => set({ newTab: v })} label="Ouvrir dans un nouvel onglet" />
       )}
     </div>
   );

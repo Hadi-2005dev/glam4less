@@ -14,6 +14,8 @@ type ProductsProps = {
   category?: string;
   limit?: number;
   showCount?: boolean;
+  /** Not enough products of that kind? Fill the row up with other products (in stock first). */
+  fill?: boolean;
 };
 
 export function ProductsBlock({ node }: { node: Node }) {
@@ -33,6 +35,12 @@ export function ProductsBlock({ node }: { node: Node }) {
   else list = products;
   const limit = Number(p.limit) || 0;
   if (limit > 0 && source !== "catalog") list = list.slice(0, limit);
+  if (p.fill && limit > 0 && source !== "catalog" && source !== "all" && list.length < limit) {
+    const taken = new Set(list.map((x) => x.id));
+    const inStock = (x: Product) => x.stock > 0 || (x.variants ?? []).some((v) => v.stock > 0);
+    const others = products.filter((x) => !taken.has(x.id));
+    list = [...list, ...others.filter(inStock), ...others.filter((x) => !inStock(x))].slice(0, limit);
+  }
 
   const category = source === "catalog" ? catalog?.category ?? "All" : source === "category" ? p.category ?? "" : "All";
   const n = list.length;

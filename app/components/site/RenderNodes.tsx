@@ -143,6 +143,26 @@ export function RenderNode({ node, eager }: { node: Node; eager?: boolean }) {
           </SmartLink>
         );
       }
+      if (p.decoration === "line") {
+        return (
+          <Tag className={cls} {...attrs}>
+            <span className="g4l-hl-text">
+              {node.link ? (
+                <SmartLink link={node.link} fallback="span" style={{ color: "inherit", textDecoration: "inherit" }}>
+                  <span data-edit-text="1" key={rev}>
+                    <Text text={text} noLinks />
+                  </span>
+                </SmartLink>
+              ) : (
+                <span data-edit-text="1" key={rev}>
+                  <Text text={text} />
+                </span>
+              )}
+            </span>
+            <span className="g4l-hl-line" aria-hidden />
+          </Tag>
+        );
+      }
       if (node.link) {
         return (
           <Tag className={cls} {...attrs}>
