@@ -1,0 +1,80 @@
+import { CONTENT_VERSION, SYSTEM_PAGES, defaultContent } from "./defaults";
+import type { HeaderConfig, Node, PageDoc, SiteContent } from "./types";
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+function merge<T extends object>(base: T, over: unknown): T {
+  if (!isObj(over)) return base;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(over)) {
+    if (v === undefined) continue;
+    const b = (base as Record<string, unknown>)[k];
+    out[k] = isObj(b) && isObj(v) ? merge(b, v) : v;
+  }
+  return out as T;
+}
+
+function cleanNodes(list: unknown): Node[] | null {
+  if (!Array.isArray(list)) return null;
+  const out: Node[] = [];
+  for (const raw of list) {
+    if (!isObj(raw) || typeof raw.id !== "string" || typeof raw.type !== "string") continue;
+    const n = { ...raw, props: isObj(raw.props) ? raw.props : {} } as Node;
+    if (raw.children !== undefined) n.children = cleanNodes(raw.children) ?? [];
+    out.push(n);
+  }
+  return out;
+}
+
+function cleanPage(raw: unknown, fallback: PageDoc | undefined): PageDoc | null {
+  if (!isObj(raw)) return fallback ?? null;
+  const sections = cleanNodes(raw.sections);
+  return {
+    ...(fallback ?? {}),
+    ...raw,
+    title: typeof raw.title === "string" ? raw.title : fallback?.title ?? "",
+    header: raw.header === "simple" || raw.header === "none" || raw.header === "main" ? raw.header : fallback?.header ?? "main",
+    footer: typeof raw.footer === "boolean" ? raw.footer : fallback?.footer ?? true,
+    sections: sections ?? fallback?.sections ?? [],
+    system: fallback?.system,
+  } as PageDoc;
+}
+
+/** Fills anything missing from stored content with the defaults. */
+export function normalizeContent(raw: unknown): SiteContent {
+  const d = defaultContent();
+  if (!isObj(raw)) return d;
+
+  const pages: Record<string, PageDoc> = {};
+  const rawPages = isObj(raw.pages) ? raw.pages : {};
+  for (const key of SYSTEM_PAGES) {
+    const p = cleanPage(rawPages[key], d.pages[key]);
+    if (p) pages[key] = p;
+  }
+  for (const [key, value] of Object.entries(rawPages)) {
+    if (SYSTEM_PAGES.includes(key)) continue;
+    const p = cleanPage(value, undefined);
+    if (p) pages[key] = { ...p, system: false };
+  }
+
+  const header = merge<HeaderConfig>(d.header, raw.header);
+  if (!Array.isArray(header.nav)) header.nav = d.header.nav;
+  if (!Array.isArray(header.drawer.links)) header.drawer.links = d.header.drawer.links;
+
+  const settings = merge(d.settings, raw.settings);
+  if (!Array.isArray(settings.categories) || settings.categories.length === 0) {
+    settings.categories = d.settings.categories;
+  }
+
+  return {
+    version: CONTENT_VERSION,
+    theme: merge(d.theme, raw.theme),
+    header,
+    footer: cleanNodes(raw.footer) ?? d.footer,
+    pages,
+    texts: { ...d.texts, ...(isObj(raw.texts) ? (raw.texts as Record<string, string>) : {}) },
+    settings,
+  };
+}

@@ -1,0 +1,71 @@
+"use client";
+
+import { useContext } from "react";
+import type { Node } from "@/lib/site/types";
+import { useCart } from "../../context/CartContext";
+import type { Product } from "../product";
+import { CatalogContext, useAllProducts } from "./CatalogContext";
+import { ProductCard } from "./ProductCard";
+import { useSite } from "./SiteProvider";
+import { T } from "./T";
+
+type ProductsProps = {
+  source?: "catalog" | "bestsellers" | "new" | "sale" | "category" | "all";
+  category?: string;
+  limit?: number;
+  showCount?: boolean;
+};
+
+export function ProductsBlock({ node }: { node: Node }) {
+  const p = node.props as ProductsProps;
+  const { editing } = useSite();
+  const catalog = useContext(CatalogContext);
+  const { products, loading } = useAllProducts();
+  const { addToCart } = useCart();
+  const source = p.source ?? "catalog";
+
+  let list: Product[];
+  if (source === "catalog") list = catalog ? catalog.filtered : products;
+  else if (source === "bestsellers") list = products.filter((x) => x.is_bestseller);
+  else if (source === "new") list = products.filter((x) => x.is_new);
+  else if (source === "sale") list = products.filter((x) => !!x.original_price);
+  else if (source === "category") list = products.filter((x) => x.category === p.category);
+  else list = products;
+  const limit = Number(p.limit) || 0;
+  if (limit > 0 && source !== "catalog") list = list.slice(0, limit);
+
+  const category = source === "catalog" ? catalog?.category ?? "All" : source === "category" ? p.category ?? "" : "All";
+  const n = list.length;
+  const countText = (
+    <>
+      {n} {n === 1 ? <T k="catalog.productOne" /> : <T k="catalog.productMany" />}{" "}
+      {category !== "All" && source === "catalog" ? <T k="catalog.inCategory" vars={{ category }} /> : <T k="catalog.acrossAll" />}
+    </>
+  );
+
+  return (
+    <>
+      {p.showCount !== false && source === "catalog" && (
+        <div className="g4l-count mb-3">
+          <p className="text-xs text-muted-foreground">{countText}</p>
+        </div>
+      )}
+      <div className="g4l-grid">
+        {list.map((product) => (
+          <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
+        ))}
+        {n === 0 && !loading && (
+          <div className="col-span-full text-center py-20">
+            <p className="text-3xl mb-3">🔍</p>
+            <p className="text-muted-foreground font-medium">
+              <T k="catalog.emptyTitle" />
+            </p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {editing && source !== "catalog" ? "Aucun produit ne correspond à ce choix pour l'instant." : <T k="catalog.emptyText" />}
+            </p>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

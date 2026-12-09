@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Pencil, Trash2, Plus, LogOut, X, Upload, Eye, ShoppingCart, DollarSign } from "lucide-react";
+import { Pencil, Trash2, Plus, LogOut, X, Upload, Eye, ShoppingCart, DollarSign, Palette } from "lucide-react";
+import { useSite } from "../components/site/SiteProvider";
 import type { Session } from "@supabase/supabase-js";
 
 const supabase = createClient();
@@ -108,6 +110,9 @@ export default function AdminPage() {
   const router = useRouter();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [tab, setTab] = useState<"products" | "orders" | "analytics">("products");
+  // Categories are managed in the visual editor (Réglages > Catégories).
+  const siteCategories = useSite().content.settings.categories;
+  const categories = siteCategories.length ? siteCategories : CATEGORIES;
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [pageViews, setPageViews] = useState<PageView[]>([]);
@@ -184,7 +189,7 @@ export default function AdminPage() {
 
   function openCreateForm() {
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, category: categories[0] });
     setError(null);
     setShowForm(true);
   }
@@ -379,6 +384,13 @@ export default function AdminPage() {
           Admin — Products
         </h1>
         <div className="flex items-center gap-3">
+          <Link
+            href="/admin/editeur"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold border-2 border-primary text-primary hover:bg-primary/5 transition-colors shrink-0"
+          >
+            <Palette size={16} />
+            Modifier le site
+          </Link>
           {tab === "products" && (
             <button
               onClick={openCreateForm}
@@ -741,7 +753,7 @@ export default function AdminPage() {
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                     className="w-full px-3 py-2 bg-secondary rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/30"
                   >
-                    {CATEGORIES.map((c) => (
+                    {(categories.includes(form.category) || !form.category ? categories : [form.category, ...categories]).map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>

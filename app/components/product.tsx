@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useSite } from "./site/SiteProvider";
+import { T } from "./site/T";
 import {
   Star,
   ChevronLeft,
@@ -43,8 +45,9 @@ export interface CartItem {
 export const DELIVERY_FEE = 3;
 export const FREE_DELIVERY_THRESHOLD = 25;
 
-export function getDeliveryFee(subtotal: number) {
-  return subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+/** Delivery fee for a subtotal (fee and free-delivery threshold come from the site settings). */
+export function getDeliveryFee(subtotal: number, fee = DELIVERY_FEE, threshold = FREE_DELIVERY_THRESHOLD) {
+  return threshold > 0 && subtotal >= threshold ? 0 : fee;
 }
 
 const VALID_LB_MOBILE_PREFIXES = ["03", "70", "71", "76", "78", "79", "81"];
@@ -55,7 +58,12 @@ export function isValidLebanesePhone(phone: string) {
   return VALID_LB_MOBILE_PREFIXES.includes(digits.slice(0, 2));
 }
 
+export type BadgeKey = "bestSeller" | "new" | "sale";
+
 export const BADGE_COLORS: Record<string, string> = {
+  bestSeller: "bg-rose-500 text-white",
+  new: "bg-violet-500 text-white",
+  sale: "bg-amber-500 text-white",
   "Best Seller": "bg-rose-500 text-white",
   "New": "bg-violet-500 text-white",
   "Sale": "bg-amber-500 text-white",
@@ -67,11 +75,16 @@ const PLACEHOLDER_COLORS = [
   "bg-pink-50", "bg-rose-50",
 ];
 
-export function getBadge(product: Product): string | undefined {
-  if (product.is_bestseller) return "Best Seller";
-  if (product.is_new) return "New";
-  if (product.original_price) return "Sale";
+export function getBadgeKey(product: Product): BadgeKey | undefined {
+  if (product.is_bestseller) return "bestSeller";
+  if (product.is_new) return "new";
+  if (product.original_price) return "sale";
   return undefined;
+}
+
+export function getBadge(product: Product): string | undefined {
+  const key = getBadgeKey(product);
+  return key === "bestSeller" ? "Best Seller" : key === "new" ? "New" : key === "sale" ? "Sale" : undefined;
 }
 
 function hashId(id: string) {
@@ -105,25 +118,27 @@ export function buildWhatsAppMessage(
   cart: CartItem[],
   orderForm: { name: string; phone: string; address: string; notes: string },
   subtotal: number,
-  trackingUrl?: string
+  trackingUrl?: string,
+  delivery: { fee?: number; threshold?: number; currency?: string } = {}
 ) {
+  const cur = delivery.currency || "$";
   const lines = cart.map(
     ({ product, quantity, variantName }) =>
-      `• ${product.title}${variantName ? ` (${variantName})` : ""} x${quantity} — $${(
+      `• ${product.title}${variantName ? ` (${variantName})` : ""} x${quantity} — ${cur}${(
         product.price * quantity
       ).toFixed(2)}`
   );
 
-  const deliveryFee = getDeliveryFee(subtotal);
+  const deliveryFee = getDeliveryFee(subtotal, delivery.fee, delivery.threshold);
 
   return [
     `New order from ${orderForm.name}`,
     "",
     ...lines,
     "",
-    `Subtotal: $${subtotal.toFixed(2)}`,
-    `Delivery: ${deliveryFee === 0 ? "Free" : `$${deliveryFee.toFixed(2)}`}`,
-    `Total: $${(subtotal + deliveryFee).toFixed(2)}`,
+    `Subtotal: ${cur}${subtotal.toFixed(2)}`,
+    `Delivery: ${deliveryFee === 0 ? "Free" : `${cur}${deliveryFee.toFixed(2)}`}`,
+    `Total: ${cur}${(subtotal + deliveryFee).toFixed(2)}`,
     "",
     `Phone: ${orderForm.phone}`,
     `Address: ${orderForm.address}`,
@@ -169,7 +184,8 @@ export function ProductDetail({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [shared, setShared] = useState(false);
-  const badge = getBadge(product);
+  const { t, price, content } = useSite();
+  const badgeKey = getBadgeKey(product);
   const placeholderBg = placeholderBgFor(product.id);
 
   const stock = getVariantStock(product, selectedVariant);
@@ -184,7 +200,7 @@ export function ProductDetail({
 
   const handleShare = async () => {
     const url = typeof window !== "undefined" ? window.location.href : "";
-    const text = `Check out ${product.title} on Glam4Less — $${product.price.toFixed(2)}`;
+    const text = t("product.shareText", { title: product.title, price: price(product.price) });
 
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
@@ -215,14 +231,14 @@ export function ProductDetail({
           className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft size={16} />
-          Back to catalog
+          <T k="product.back" />
         </button>
         <button
           onClick={handleShare}
           className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           {shared ? <Check size={16} className="text-green-500" /> : <Share2 size={16} />}
-          {shared ? "Shared!" : "Share"}
+          {shared ? <T k="product.shared" /> : <T k="product.share" />}
         </button>
       </div>
 
@@ -240,13 +256,13 @@ export function ProductDetail({
 
         {/* Details */}
         <div className="px-4 md:px-0 pt-5 md:pt-2">
-          {badge && (
+          {badgeKey && content.settings.productCard.showBadges && (
             <span
               className={`inline-block text-xs font-bold px-2.5 py-1 rounded-full mb-3 ${
-                BADGE_COLORS[badge] ?? "bg-primary text-primary-foreground"
+                BADGE_COLORS[badgeKey] ?? "bg-primary text-primary-foreground"
               }`}
             >
-              {badge}
+              {t(`badge.${badgeKey}`)}
             </span>
           )}
           <p className="text-sm text-muted-foreground mb-1">{product.category}</p>
@@ -260,18 +276,18 @@ export function ProductDetail({
           <div className="flex items-center gap-2 mb-4">
             <StarRating rating={product.rating} size={14} />
             <span className="text-sm font-semibold text-foreground">{product.rating}</span>
-            <span className="text-sm text-muted-foreground">({product.reviews_count} reviews)</span>
+            <span className="text-sm text-muted-foreground"><T k="product.reviews" vars={{ n: product.reviews_count }} /></span>
           </div>
 
           <div className="flex items-baseline gap-2 mb-5">
-            <span className="text-3xl font-bold text-primary">${product.price.toFixed(2)}</span>
+            <span className="text-3xl font-bold text-primary">{price(product.price)}</span>
             {product.original_price && (
               <>
                 <span className="text-lg text-muted-foreground line-through">
-                  ${product.original_price.toFixed(2)}
+                  {price(product.original_price)}
                 </span>
                 <span className="text-sm font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-                  {discount}% off
+                  <T k="product.off" vars={{ n: discount }} />
                 </span>
               </>
             )}
@@ -284,7 +300,8 @@ export function ProductDetail({
           {hasVariants && (
             <div className="mb-5">
               <span className="text-sm font-semibold text-foreground">
-                Shade{selectedVariant ? `: ${selectedVariant}` : ""}
+                <T k="product.shade" />
+                {selectedVariant ? `: ${selectedVariant}` : ""}
               </span>
               <div className="flex flex-wrap gap-2 mt-2">
                 {product.variants!.map((variant) => (
@@ -304,7 +321,7 @@ export function ProductDetail({
                     }`}
                   >
                     {variant.name}
-                    {variant.stock === 0 ? " (out of stock)" : ""}
+                    {variant.stock === 0 ? <T k="product.variantOut" /> : ""}
                   </button>
                 ))}
               </div>
@@ -315,7 +332,7 @@ export function ProductDetail({
             <>
               {/* Quantity selector */}
               <div className="flex items-center gap-4 mb-2">
-                <span className="text-sm font-semibold text-foreground">Quantity</span>
+                <span className="text-sm font-semibold text-foreground"><T k="product.quantity" /></span>
                 <div className="flex items-center gap-3 bg-secondary rounded-full px-1.5 py-1.5">
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
@@ -348,16 +365,16 @@ export function ProductDetail({
             }`}
           >
             {stock === 0 ? (
-              "Out of Stock"
+              <T k="product.outOfStock" />
             ) : added ? (
               <>
                 <Check size={18} />
-                Added to Cart!
+                <T k="product.added" />
               </>
             ) : (
               <>
                 <ShoppingBag size={18} />
-                Add to Cart — ${(product.price * quantity).toFixed(2)}
+                <T k="product.addToCart" vars={{ price: price(product.price * quantity) }} />
               </>
             )}
           </button>
@@ -365,11 +382,11 @@ export function ProductDetail({
           <div className="mt-4 space-y-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Clock size={14} className="text-primary/60" />
-              <span>Estimated delivery: 2–4 business days</span>
+              <span><T k="product.eta" /></span>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Check size={14} className="text-green-500" />
-              <span>Cash on Delivery available</span>
+              <span><T k="product.cod" /></span>
             </div>
           </div>
         </div>
