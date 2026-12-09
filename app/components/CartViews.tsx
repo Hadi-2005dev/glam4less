@@ -114,24 +114,24 @@ function CartContent({
                 <div className="flex items-center gap-2 bg-card rounded-full px-1 py-1 shadow-sm">
                   <button
                     onClick={() => updateQuantity(product.id, -1, variantName)}
-                    className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors"
+                    className="w-9 h-9 md:w-7 md:h-7 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors"
                   >
-                    <Minus size={11} />
+                    <Minus size={14} />
                   </button>
                   <span className="w-5 text-center text-sm font-bold">{quantity}</span>
                   <button
                     onClick={() => updateQuantity(product.id, 1, variantName)}
                     disabled={quantity >= stock}
-                    className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors disabled:opacity-40 disabled:hover:bg-secondary"
+                    className="w-9 h-9 md:w-7 md:h-7 rounded-full bg-secondary flex items-center justify-center hover:bg-primary/10 transition-colors disabled:opacity-40 disabled:hover:bg-secondary"
                   >
-                    <Plus size={11} />
+                    <Plus size={14} />
                   </button>
                 </div>
                 <button
                   onClick={() => removeFromCart(product.id, variantName)}
-                  className="text-muted-foreground hover:text-destructive transition-colors p-1.5"
+                  className="text-muted-foreground hover:text-destructive transition-colors p-2.5 -m-1"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>
@@ -342,6 +342,9 @@ export function CheckoutPage({
                 />
                 <input
                   type="text"
+                  name="name"
+                  autoComplete="name"
+                  enterKeyHint="next"
                   placeholder={t("checkout.namePlaceholder")}
                   value={orderForm.name}
                   onChange={(e) => update("name", e.target.value)}
@@ -361,6 +364,10 @@ export function CheckoutPage({
                 />
                 <input
                   type="tel"
+                  name="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  enterKeyHint="next"
                   placeholder={t("checkout.phonePlaceholder")}
                   value={orderForm.phone}
                   onChange={(e) => update("phone", e.target.value)}
@@ -384,6 +391,8 @@ export function CheckoutPage({
                   className="absolute left-4 top-4 text-muted-foreground"
                 />
                 <textarea
+                  name="street-address"
+                  autoComplete="street-address"
                   placeholder={t("checkout.addressPlaceholder")}
                   value={orderForm.address}
                   onChange={(e) => update("address", e.target.value)}

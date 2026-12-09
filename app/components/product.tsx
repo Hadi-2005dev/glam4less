@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSite } from "./site/SiteProvider";
 import { T } from "./site/T";
 import { productTitleStyle } from "@/lib/site/cards";
@@ -187,6 +187,10 @@ export function ProductDetail({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [shared, setShared] = useState(false);
+  // Phones: once the big "Add to cart" button is off screen, a bar with the
+  // same button sticks to the bottom so it is always one tap away.
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const [ctaVisible, setCtaVisible] = useState(true);
   const { t, price, content } = useSite();
   const badgeKey = getBadgeKey(product);
   const placeholderBg = placeholderBgFor(product.id);
@@ -204,6 +208,14 @@ export function ProductDetail({
       }
     }
   }, [product]);
+
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setCtaVisible(entry.isIntersecting), { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const handleAdd = () => {
     onAddToCart(product, quantity, selectedVariant);
@@ -241,14 +253,14 @@ export function ProductDetail({
       <div className="px-4 md:px-6 lg:px-10 py-3 flex items-center justify-between">
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className="flex items-center gap-1.5 py-2 -my-2 pr-3 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft size={16} />
           <T k="product.back" />
         </button>
         <button
           onClick={handleShare}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className="flex items-center gap-1.5 py-2 -my-2 pl-3 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           {shared ? <Check size={16} className="text-green-500" /> : <Share2 size={16} />}
           {shared ? <T k="product.shared" /> : <T k="product.share" />}
@@ -362,7 +374,7 @@ export function ProductDetail({
                 <div className="flex items-center gap-3 bg-secondary rounded-full px-1.5 py-1.5">
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="w-8 h-8 rounded-full bg-card flex items-center justify-center shadow-sm hover:bg-primary/10 transition-colors active:scale-95"
+                    className="w-10 h-10 md:w-8 md:h-8 rounded-full bg-card flex items-center justify-center shadow-sm hover:bg-primary/10 transition-colors active:scale-95"
                   >
                     <Minus size={14} />
                   </button>
@@ -370,7 +382,7 @@ export function ProductDetail({
                   <button
                     onClick={() => setQuantity(Math.min(stock, quantity + 1))}
                     disabled={quantity >= stock}
-                    className="w-8 h-8 rounded-full bg-card flex items-center justify-center shadow-sm hover:bg-primary/10 transition-colors active:scale-95 disabled:opacity-40 disabled:hover:bg-card"
+                    className="w-10 h-10 md:w-8 md:h-8 rounded-full bg-card flex items-center justify-center shadow-sm hover:bg-primary/10 transition-colors active:scale-95 disabled:opacity-40 disabled:hover:bg-card"
                   >
                     <Plus size={14} />
                   </button>
@@ -380,6 +392,7 @@ export function ProductDetail({
           )}
 
           <button
+            ref={ctaRef}
             onClick={handleAdd}
             disabled={stock === 0}
             className={`w-full py-4 g4l-cta text-base font-semibold transition-all duration-200 flex items-center justify-center gap-2 active:scale-[0.98] ${
@@ -417,6 +430,40 @@ export function ProductDetail({
           </div>
         </div>
       </div>
+
+      {stock > 0 && (
+        <div
+          className={`md:hidden fixed inset-x-0 bottom-0 z-30 bg-background/95 backdrop-blur border-t border-border px-4 pt-3 transition-transform duration-300 ${
+            ctaVisible ? "translate-y-full" : "translate-y-0"
+          }`}
+          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
+          aria-hidden={ctaVisible}
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={displayImage} alt="" className={`w-11 h-11 rounded-lg object-contain shrink-0 ${placeholderBg}`} />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground truncate">{product.title}</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {selectedVariant ? `${selectedVariant} · ` : ""}
+                  {price(product.price)}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={handleAdd}
+              tabIndex={ctaVisible ? -1 : 0}
+              className={`shrink-0 h-12 px-5 g4l-cta text-sm font-semibold flex items-center gap-2 active:scale-[0.97] transition-colors ${
+                added ? "bg-green-500 text-white" : "bg-primary text-primary-foreground"
+              }`}
+            >
+              {added ? <Check size={17} /> : <ShoppingBag size={17} />}
+              {added ? <T k="product.added" /> : <T k="card.addToCart" />}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

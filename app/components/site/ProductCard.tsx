@@ -167,7 +167,7 @@ export function ProductCard({ product, onAddToCart }: { product: Product; onAddT
           (hasVariants ? (
             <Link
               href={`/product/${product.id}`}
-              className="absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center shadow-md hover:opacity-90 transition-all duration-200"
+              className="absolute bottom-2 right-2 w-9 h-9 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-md hover:opacity-90 transition-all duration-200"
               style={buttonStyle}
               title={t("product.chooseShade")}
               onClick={saveScrollPosition}
@@ -178,7 +178,7 @@ export function ProductCard({ product, onAddToCart }: { product: Product; onAddT
             <button
               onClick={handleAdd}
               disabled={product.stock === 0}
-              className={`absolute bottom-2 right-2 w-7 h-7 rounded-full flex items-center justify-center shadow-md transition-all duration-200 ${
+              className={`absolute bottom-2 right-2 w-9 h-9 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shadow-md transition-all duration-200 ${
                 product.stock === 0
                   ? "bg-muted text-muted-foreground cursor-not-allowed"
                   : added

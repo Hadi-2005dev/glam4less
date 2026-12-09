@@ -39,7 +39,7 @@ function getFallbackCatalog() {
 
 function AppContent() {
   const { cart, totalItems, totalPrice, addToCart, removeFromCart, updateQuantity, clearCart } = useCart();
-  const { content } = useSite();
+  const { content, price } = useSite();
   const home = content.pages.home;
   const settings = content.settings;
   const router = useRouter();
@@ -311,10 +311,13 @@ function AppContent() {
 
           {/* Mobile floating cart button */}
           {page === "catalog" && totalItems > 0 && (
-            <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-30">
+            <div
+              className="md:hidden fixed left-1/2 -translate-x-1/2 z-30"
+              style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}
+            >
               <button
                 onClick={() => setPage("cart")}
-                className="flex items-center gap-2.5 bg-primary text-primary-foreground px-5 py-3.5 rounded-full shadow-xl font-semibold text-sm hover:bg-primary/90 active:scale-[0.97] transition-all"
+                className="flex items-center gap-2.5 whitespace-nowrap bg-primary text-primary-foreground px-5 py-3.5 rounded-full shadow-xl font-semibold text-sm hover:bg-primary/90 active:scale-[0.97] transition-all"
                 style={{ boxShadow: "0 8px 32px rgba(200,75,110,0.35)" }}
               >
                 <ShoppingBag size={17} />
@@ -322,6 +325,7 @@ function AppContent() {
                 <span className="bg-white text-primary rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold leading-none">
                   {totalItems}
                 </span>
+                <span className="opacity-90 font-medium whitespace-nowrap">· {price(totalPrice)}</span>
               </button>
             </div>
           )}

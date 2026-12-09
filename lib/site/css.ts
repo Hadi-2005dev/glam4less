@@ -505,7 +505,19 @@ function rules(node: Node, s: StyleProps, ctx: CssCtx, bp: "desktop" | "mobile")
     }
   }
 
+  // Big one-line texts (banner title, slogan…) shrink a little on tablets so
+  // they never run off the screen; full size again from 1180px wide.
+  if (bp === "desktop" && !scale && s.whiteSpace === "nowrap" && root["font-size"]) {
+    if (num(s.fontSize) && s.fontSize >= 20) root["font-size"] = fluid(s.fontSize);
+    if (num(s.letterSpacing) && s.letterSpacing >= 2) root["letter-spacing"] = fluid(s.letterSpacing);
+  }
+
   return out;
+}
+
+function fluid(n: number) {
+  const r = (v: number) => Math.round(v * 100) / 100;
+  return `clamp(${r(n * 0.6)}px, ${r((n / 1180) * 100)}vw, ${n}px)`;
 }
 
 function animationDecls(node: Node, out: RuleSet) {
@@ -593,7 +605,8 @@ function extraCss(n: Node, cls: string) {
   const cd = Math.max(1, Math.round(Number(p.columnsDesktop) || 4));
   const cm = Math.max(1, Math.round(Number(p.columnsMobile) || 2));
   return (
-    `@media (max-width:1023px){.${cls} .g4l-grid{grid-template-columns:repeat(${Math.min(3, cd)}, minmax(0, 1fr))}}` +
+    `@media (max-width:1023px){.${cls} .g4l-grid{grid-template-columns:repeat(${Math.min(4, cd)}, minmax(0, 1fr))}}` +
+    `@media (max-width:767px){.${cls} .g4l-grid{grid-template-columns:repeat(${Math.min(3, cd)}, minmax(0, 1fr))}}` +
     `@media (max-width:639px){.${cls} .g4l-grid{grid-template-columns:repeat(${cm}, minmax(0, 1fr))}}`
   );
 }
