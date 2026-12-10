@@ -7,6 +7,7 @@ import { LogOut, Eye, ShoppingCart, DollarSign, Palette, Plus, Package, Clipboar
 import type { Session } from "@supabase/supabase-js";
 import { useSite } from "../components/site/SiteProvider";
 import { FALLBACK_CATEGORIES, money, supabase, type Order, type PageView, type Product } from "./shared";
+import { markStaffDevice } from "../components/VisitTracker";
 import { ProductList } from "./ProductList";
 import { ProductForm } from "./ProductForm";
 import { QuickAdd } from "./QuickAdd";
@@ -60,6 +61,8 @@ export default function AdminPage() {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       if (!data.session) router.replace("/login");
+      // This phone / computer belongs to the team: never count its visits in the stats.
+      else markStaffDevice();
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
