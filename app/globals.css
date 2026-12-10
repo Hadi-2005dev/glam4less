@@ -542,3 +542,205 @@ html.g4l-editing [contenteditable] {
 .g4l-tb-msg { display: inline-block; animation: g4l-tb-in 0.5s ease both; }
 @keyframes g4l-tb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .g4l-tb-msg { animation: none; } }
+
+/* ------------------------------------------------------------------------- */
+/* Opening promo: a poster split into two doors that swing open onto the shop */
+/* ------------------------------------------------------------------------- */
+.g4l-intro { display: none; }
+html.g4l-intro-on { overflow: hidden; }
+html.g4l-intro-on .g4l-intro {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  perspective: 1300px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: opacity 0.6s ease;
+}
+.g4l-intro[data-phase="fading"] { opacity: 0; pointer-events: none; }
+
+.g4l-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  transition: transform 1.7s cubic-bezier(0.55, 0.05, 0.25, 1) var(--g4l-door-delay, 0.9s);
+}
+.g4l-door-l { left: 0; transform-origin: left center; }
+.g4l-door-r { right: 0; transform-origin: right center; }
+.g4l-intro[data-phase="opening"] .g4l-door-l,
+.g4l-intro[data-phase="fading"] .g4l-door-l { transform: rotateY(-96deg); }
+.g4l-intro[data-phase="opening"] .g4l-door-r,
+.g4l-intro[data-phase="fading"] .g4l-door-r { transform: rotateY(96deg); }
+/* gold door edges, only visible once the doors move */
+.g4l-door::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: linear-gradient(90deg, #5c3d22, #c9a36a 45%, #f3dcae 60%, #8a6237);
+  opacity: 0;
+  transition: opacity 0.3s ease var(--g4l-door-delay, 0.9s);
+}
+.g4l-door-l::after { right: 0; }
+.g4l-door-r::after { left: 0; }
+.g4l-intro[data-phase="opening"] .g4l-door::after { opacity: 1; }
+
+.g4l-intro-scene {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 200%;
+  background: linear-gradient(180deg, #cfa6aa 0%, #d8b5b6 50%, #d3afb2 100%);
+}
+.g4l-door-l .g4l-intro-scene { left: 0; }
+/* wide screens: a blurred copy of the poster fills the sides */
+.g4l-intro-blur { display: none; }
+@media (orientation: landscape) {
+  .g4l-intro-blur {
+    display: block;
+    position: absolute;
+    inset: -40px;
+    width: calc(100% + 80px);
+    height: calc(100% + 80px);
+    object-fit: cover;
+    filter: blur(28px) saturate(1.1) brightness(1.05);
+    opacity: 0.85;
+  }
+}
+.g4l-door-r .g4l-intro-scene { right: 0; }
+
+/* the poster keeps its 9:16 shape. Phones: fills the screen, anchored bottom-left
+   (a little of the right edge may be cut). Wide screens: full height, centered. */
+.g4l-intro-stage {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: max(100vw, 56.25vh);
+  aspect-ratio: 9 / 16;
+  container-type: inline-size;
+}
+@media (orientation: landscape) {
+  .g4l-intro-stage {
+    left: 50%;
+    width: auto;
+    height: 100%;
+    transform: translateX(-50%);
+    box-shadow: 0 0 80px rgba(90, 40, 50, 0.25);
+  }
+}
+.g4l-intro-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.g4l-intro-top {
+  position: absolute;
+  left: 3%;
+  top: 6.05%;
+  font-family: var(--font-gilda-display), Georgia, serif;
+  font-size: 5.4cqw;
+  letter-spacing: 0.02em;
+  color: #2b2126;
+  white-space: nowrap;
+  animation: g4l-fade-in 0.6s ease 0.3s both;
+}
+
+.g4l-rib {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  width: 96%;
+  height: 9cqw;
+  filter: drop-shadow(0 0.8cqw 1.4cqw rgba(80, 30, 40, 0.35));
+}
+.g4l-rib-1 { left: 49%; transform: translate(-50%, -50%) rotate(50deg); --g4l-rib-from: inset(-60% 100% -60% -5%); animation: g4l-rib-in 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s both; }
+.g4l-rib-2 { left: 49%; transform: translate(-50%, -50%) rotate(-48deg); --g4l-rib-from: inset(-60% -5% -60% 100%); animation: g4l-rib-in 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) 0.75s both; z-index: 1; }
+.g4l-rib-band {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5%;
+  background: linear-gradient(180deg, #f4d9db 0%, #e9c1c5 38%, #dcabb1 52%, #e7bec2 70%, #f1d1d4 100%);
+  clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
+  font-family: var(--font-gilda-display), Georgia, serif;
+  font-size: 2.85cqw;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #5e323c;
+  white-space: nowrap;
+}
+.g4l-rib-band span { width: 46%; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+
+.g4l-intro-seam {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%) scaleY(0);
+  background: linear-gradient(180deg, transparent, #fff6dc 15%, #ffffff 50%, #fff6dc 85%, transparent);
+  box-shadow: 0 0 14px 4px rgba(255, 236, 190, 0.85), 0 0 40px 10px rgba(255, 220, 230, 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
+.g4l-intro[data-phase="opening"] .g4l-intro-seam { animation: g4l-seam 1.3s ease forwards; }
+.g4l-intro-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 250, 240, 0.95) 0%, rgba(255, 235, 240, 0.6) 35%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+.g4l-intro[data-phase="opening"] .g4l-intro-glow { animation: g4l-glow 2.4s ease forwards; }
+
+.g4l-intro-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-gilda-display), Georgia, serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: #5e323c;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(90, 40, 50, 0.2);
+  animation: g4l-fade-in 0.5s ease 1.2s both, g4l-hint-pulse 1.6s ease-in-out 1.7s infinite;
+}
+.g4l-intro-skip {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: #5e323c;
+  animation: g4l-fade-in 0.4s ease 0.8s both;
+}
+.g4l-intro:not([data-phase="idle"]) .g4l-intro-hint,
+.g4l-intro:not([data-phase="idle"]) .g4l-intro-skip { opacity: 0; transition: opacity 0.2s; animation: none; }
+
+@keyframes g4l-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes g4l-rib-in { from { clip-path: var(--g4l-rib-from); } to { clip-path: inset(-60% -5%); } }
+@keyframes g4l-hint-pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
+@keyframes g4l-seam {
+  0% { opacity: 0; transform: translateX(-50%) scaleY(0); }
+  45% { opacity: 1; transform: translateX(-50%) scaleY(1); }
+  75% { opacity: 1; transform: translateX(-50%) scaleY(1); }
+  100% { opacity: 0; transform: translateX(-50%) scaleY(1); }
+}
+@keyframes g4l-glow { 0%, 30% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 0; } }

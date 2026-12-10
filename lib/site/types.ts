@@ -318,6 +318,20 @@ export type Theme = {
   buttonRadius: number;
 };
 
+export type IntroSettings = {
+  enabled: boolean;
+  image: string;
+  /** Small text at the top of the poster (e.g. "SHOP NOW"). */
+  topText: string;
+  /** Ribbons forming an X; each has a text on each side of the crossing. */
+  ribbon1: [string, string];
+  ribbon2: [string, string];
+  hint: string;
+  sound: boolean;
+  /** Seconds before the doors open on their own (silently) if nobody taps. */
+  autoOpen: number;
+};
+
 export type Settings = {
   siteName: string;
   whatsappNumber: string; // digits only, with country code; empty = env default
@@ -332,6 +346,8 @@ export type Settings = {
   /** Delivery areas besides Beirut (Beirut uses deliveryFee). fee null = "to be confirmed on WhatsApp". */
   deliveryZones: { name: string; fee: number | null }[];
   currency: string;
+  /** Full-screen promo poster shown when a visitor opens the site, then opened like two doors. */
+  intro: IntroSettings;
   categories: string[];
   seoTitle: string;
   seoDescription: string;

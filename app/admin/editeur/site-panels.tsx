@@ -966,6 +966,7 @@ function CategoriesEditor() {
 export function SettingsPanel() {
   const set = useSetters();
   const s = set.ed.content.settings;
+  const setIntro = (patch: Partial<Settings["intro"]>, key?: string) => set.settings({ intro: { ...s.intro, ...patch } }, key);
   return (
     <div className="h-full overflow-y-auto">
       <Group title="Boutique">
@@ -975,6 +976,42 @@ export function SettingsPanel() {
         <Field label="Symbole de la monnaie" hint="Ex. : $, €, LBP">
           <TextInput value={s.currency} onChange={(v) => set.settings({ currency: v }, "s:currency")} />
         </Field>
+      </Group>
+      <Group title="Animation d’ouverture (porte)">
+        <p className="text-[11px] text-zinc-500 leading-snug">
+          Une affiche plein écran qui s’ouvre comme deux portes sur le site, avec un son. Montrée une seule fois par visite (pas dans
+          l’éditeur ni l’espace admin). Le son ne se joue que si la cliente touche l’écran : les téléphones interdisent le son
+          automatique.
+        </p>
+        <Toggle checked={s.intro.enabled} onChange={(v) => setIntro({ enabled: v })} label="Montrer l’animation" />
+        <Field label="Affiche" hint="Image en hauteur (format téléphone, 9:16).">
+          <MediaInput kind="image" value={s.intro.image} onChange={(v) => setIntro({ image: v || DEFAULT_SETTINGS.intro.image })} removable={false} />
+        </Field>
+        <Field label="Texte en haut" hint="Vide = pas de texte">
+          <TextInput value={s.intro.topText} onChange={(v) => setIntro({ topText: v }, "s:intro:top")} />
+        </Field>
+        <Field label="Ruban 1 (de gauche en haut vers la droite en bas)" hint="Un texte de chaque côté du croisement. Tout vide = pas de ruban.">
+          <div className="space-y-1.5">
+            <TextInput value={s.intro.ribbon1[0]} onChange={(v) => setIntro({ ribbon1: [v, s.intro.ribbon1[1]] }, "s:intro:r1a")} />
+            <TextInput value={s.intro.ribbon1[1]} onChange={(v) => setIntro({ ribbon1: [s.intro.ribbon1[0], v] }, "s:intro:r1b")} />
+          </div>
+        </Field>
+        <Field label="Ruban 2 (de droite en haut vers la gauche en bas)">
+          <div className="space-y-1.5">
+            <TextInput value={s.intro.ribbon2[0]} onChange={(v) => setIntro({ ribbon2: [v, s.intro.ribbon2[1]] }, "s:intro:r2a")} />
+            <TextInput value={s.intro.ribbon2[1]} onChange={(v) => setIntro({ ribbon2: [s.intro.ribbon2[0], v] }, "s:intro:r2b")} />
+          </div>
+        </Field>
+        <Field label="Bouton en bas" hint="Invite à toucher l’écran (vide = caché)">
+          <TextInput value={s.intro.hint} onChange={(v) => setIntro({ hint: v }, "s:intro:hint")} />
+        </Field>
+        <Toggle checked={s.intro.sound} onChange={(v) => setIntro({ sound: v })} label="Son de la porte" />
+        <Field label="S’ouvre toute seule après" hint="Si personne ne touche l’écran (sans son).">
+          <NumberInput value={s.intro.autoOpen} onChange={(v) => setIntro({ autoOpen: v ?? 4 }, "s:intro:auto")} min={2} max={15} step={0.5} unit="s" />
+        </Field>
+        <p className="text-[11px] text-zinc-400 leading-snug">
+          Pour la revoir sur le site publié : ouvrez-le dans un nouvel onglet (elle ne se rejoue pas dans le même onglet).
+        </p>
       </Group>
       <Group title="Livraison">
         <Field label="Prix de la livraison à Beirut">

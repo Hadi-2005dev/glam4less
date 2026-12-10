@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, DM_Sans, Great_Vibes, Jost, Gilda_Display } from "next/font/google";
 import { CartProvider } from "./context/CartContext";
 import { VisitTracker } from "./components/VisitTracker";
+import { Intro, INTRO_SCRIPT } from "./components/Intro";
 import { SiteProvider } from "./components/site/SiteProvider";
 import { getPublishedContent } from "@/lib/site/server";
 import "./globals.css";
@@ -59,6 +60,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const content = await getPublishedContent();
+  const intro = content.settings.intro;
   return (
     <html
       lang="en"
@@ -67,9 +69,12 @@ export default async function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: ANIM_SCRIPT }} />
+        {intro.enabled && <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />}
+        {intro.enabled && <link rel="preload" as="image" href={intro.image} />}
       </head>
       <body className="min-h-full flex flex-col">
         <VisitTracker />
+        {intro.enabled && <Intro intro={intro} />}
         <SiteProvider initialContent={content}>
           <CartProvider>{children}</CartProvider>
         </SiteProvider>

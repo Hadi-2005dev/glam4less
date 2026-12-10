@@ -70,6 +70,18 @@ export function normalizeContent(raw: unknown): SiteContent {
         .filter((z) => isObj(z) && typeof z.name === "string")
         .map((z) => ({ name: z.name, fee: typeof z.fee === "number" && z.fee >= 0 ? z.fee : null }))
     : d.settings.deliveryZones;
+  const di = d.settings.intro;
+  const pair = (v: unknown, def: [string, string]): [string, string] =>
+    Array.isArray(v) ? [typeof v[0] === "string" ? v[0] : def[0], typeof v[1] === "string" ? v[1] : def[1]] : def;
+  settings.intro = {
+    ...settings.intro,
+    enabled: settings.intro.enabled === true,
+    image: typeof settings.intro.image === "string" && settings.intro.image ? settings.intro.image : di.image,
+    ribbon1: pair(settings.intro.ribbon1, di.ribbon1),
+    ribbon2: pair(settings.intro.ribbon2, di.ribbon2),
+    sound: settings.intro.sound !== false,
+    autoOpen: typeof settings.intro.autoOpen === "number" ? Math.min(30, Math.max(2, settings.intro.autoOpen)) : di.autoOpen,
+  };
   if (!Array.isArray(settings.categories) || settings.categories.length === 0) {
     settings.categories = d.settings.categories;
   }
