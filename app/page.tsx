@@ -184,7 +184,7 @@ function AppContent() {
     setCartOpen(false);
     setPage("confirmation");
 
-    const orderTotal = totalPrice + (fee ?? 0);
+    const orderTotal = Math.round((totalPrice + (fee ?? 0)) * 100) / 100;
     const itemCount = cart.reduce((n, item) => n + item.quantity, 0);
     supabase
       .from("orders")
