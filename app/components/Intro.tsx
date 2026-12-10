@@ -14,10 +14,48 @@ const DONE = 3100;
  * Decides before the page paints whether the intro is shown, so the shop never flashes
  * underneath it. Not shown: inside the editor preview, on admin/login/order pages, to
  * bots, when the visitor asked for less motion, or a second time in the same visit.
+ * It also unlocks the sound on the first tap, even a tap made before the page has
+ * finished starting (the component then opens the doors as soon as it is ready).
  */
-export const INTRO_SCRIPT = `try{var p=location.pathname;if(window.self===window.top&&!/^\\/(admin|login|order)(\\/|$)/.test(p)&&!sessionStorage.getItem("${SEEN_KEY}")&&!navigator.webdriver&&!/bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|whatsapp|telegram|vercel/i.test(navigator.userAgent)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("g4l-intro-on")}catch(e){}`;
+export const INTRO_SCRIPT = `try{var p=location.pathname;if(window.self===window.top&&!/^\\/(admin|login|order)(\\/|$)/.test(p)&&!sessionStorage.getItem("${SEEN_KEY}")&&!navigator.webdriver&&!/bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|whatsapp|telegram|vercel/i.test(navigator.userAgent)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("g4l-intro-on");document.addEventListener("click",function(){if(window.__g4lIntroCtx||!document.documentElement.classList.contains("g4l-intro-on"))return;window.__g4lIntroTap=1;try{var C=window.AudioContext||window.webkitAudioContext;window.__g4lIntroCtx=new C();window.__g4lIntroCtx.resume()}catch(e){}},true)}catch(e){}`;
+
+const now = () => performance.now();
 
 type Phase = "idle" | "opening" | "fading" | "done";
+
+/**
+ * Most of the door sound is deep bass (under 200 Hz) that phone and laptop speakers
+ * cannot play, so it was almost silent there. This removes the unplayable rumble,
+ * lifts the "clack" and the sparkles, and makes the whole thing louder without clipping
+ * (audible level about 16 dB higher).
+ */
+function speakerChain(ctx: AudioContext): AudioNode {
+  const filter = (type: BiquadFilterType, freq: number, gain = 0, q = 0.7) => {
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.gain.value = gain;
+    f.Q.value = q;
+    return f;
+  };
+  const boost = ctx.createGain();
+  boost.gain.value = 4;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -14;
+  limiter.knee.value = 6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.15;
+  const first = filter("highpass", 110);
+  first
+    .connect(filter("peaking", 180, 4, 1))
+    .connect(filter("peaking", 1200, 9, 0.6))
+    .connect(filter("highshelf", 3500, 8))
+    .connect(boost)
+    .connect(limiter)
+    .connect(ctx.destination);
+  return first;
+}
 
 function Poster({ intro }: { intro: IntroSettings }) {
   return (
@@ -47,7 +85,7 @@ export function Intro({ intro }: { intro: IntroSettings }) {
   const [phase, setPhase] = useState<Phase>("idle");
   // The sound is decoded in advance so it starts at the exact moment of the tap
   // (a plain <audio> tag can lag by a second or more and fall out of step with the doors).
-  const sound = useRef<{ ctx?: AudioContext; buffer?: AudioBuffer; src?: AudioBufferSourceNode }>({});
+  const sound = useRef<{ ctx?: AudioContext; buffer?: AudioBuffer; src?: AudioBufferSourceNode; tappedAt?: number }>({});
   const timers = useRef<number[]>([]);
   const started = useRef(false);
 
@@ -59,23 +97,33 @@ export function Intro({ intro }: { intro: IntroSettings }) {
   const open = (withSound: boolean) => {
     if (started.current) return;
     started.current = true;
-    const { ctx, buffer } = sound.current;
-    if (withSound && ctx && buffer) {
-      // must start inside the tap itself, or phones refuse to play it
-      try {
-        ctx.resume();
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
-        src.connect(ctx.destination);
-        src.start();
-        sound.current.src = src;
-      } catch {}
+    const { ctx } = sound.current;
+    if (withSound && ctx) {
+      // the sound has to be unlocked inside the tap itself, or phones refuse to play it
+      ctx.resume().catch(() => {});
+      sound.current.tappedAt = now();
+      playSound(); // if it is still loading, it starts as soon as it arrives
     }
     setPhase("opening");
     timers.current.push(
       window.setTimeout(() => setPhase("fading"), FADE_START),
       window.setTimeout(finish, DONE),
     );
+  };
+
+  /** Plays the door sound, in step with the doors even if it finished loading after the tap. */
+  const playSound = () => {
+    const { ctx, buffer, tappedAt, src: playing } = sound.current;
+    if (!ctx || !buffer || tappedAt === undefined || playing) return;
+    const late = (now() - tappedAt) / 1000;
+    if (late > 1.5) return; // the doors are already open: better silent than out of step
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(speakerChain(ctx));
+      src.start(0, late);
+      sound.current.src = src;
+    } catch {}
   };
 
   const skip = () => {
@@ -93,21 +141,29 @@ export function Intro({ intro }: { intro: IntroSettings }) {
     if (!document.documentElement.classList.contains("g4l-intro-on")) return;
     if (intro.sound) {
       try {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ctx = new Ctx();
+        const w = window as unknown as { __g4lIntroCtx?: AudioContext; webkitAudioContext?: typeof AudioContext };
+        const Ctx = window.AudioContext || w.webkitAudioContext;
+        const ctx = w.__g4lIntroCtx ?? new Ctx();
+        w.__g4lIntroCtx = ctx;
         sound.current.ctx = ctx;
         fetch(SOUND_SRC)
           .then((r) => r.arrayBuffer())
           .then((b) => ctx.decodeAudioData(b))
-          .then((buffer) => (sound.current.buffer = buffer))
+          .then((buffer) => {
+            sound.current.buffer = buffer;
+            playSound();
+          })
           .catch(() => {});
       } catch {}
     }
     try {
       sessionStorage.setItem(SEEN_KEY, "1");
     } catch {}
-    const t = window.setTimeout(() => open(false), intro.autoOpen * 1000);
-    timers.current.push(t);
+    if ((window as unknown as { __g4lIntroTap?: number }).__g4lIntroTap) {
+      open(true); // tapped while the page was still starting
+    } else {
+      timers.current.push(window.setTimeout(() => open(false), intro.autoOpen * 1000));
+    }
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
     window.addEventListener("keydown", onKey);
     const list = timers.current;
