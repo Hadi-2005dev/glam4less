@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { Playfair_Display, DM_Sans, Great_Vibes } from "next/font/google";
+import { Playfair_Display, DM_Sans, Great_Vibes, Jost, Gilda_Display } from "next/font/google";
 import { CartProvider } from "./context/CartContext";
 import { VisitTracker } from "./components/VisitTracker";
+import { SiteProvider } from "./components/site/SiteProvider";
+import { getPublishedContent } from "@/lib/site/server";
 import "./globals.css";
 
 const playfairDisplay = Playfair_Display({
@@ -9,35 +11,68 @@ const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
 });
 
+// Fonts of the current theme are preloaded; the others stay available
+// (the editor can switch back to them) but only download when used.
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
+  preload: false,
 });
 
 const greatVibes = Great_Vibes({
   variable: "--font-great-vibes",
   subsets: ["latin"],
   weight: "400",
+  preload: false,
 });
 
-export const metadata: Metadata = {
-  title: "Glam4Less",
-  description: "Feel Beautiful, Pay Less.",
-};
+const jost = Jost({
+  variable: "--font-jost",
+  subsets: ["latin"],
+});
 
-export default function RootLayout({
+const gildaDisplay = Gilda_Display({
+  variable: "--font-gilda-display",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { settings } = await getPublishedContent();
+  return {
+    // One official address (without www) so Google does not list the shop twice.
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com"),
+    // home page address; every other page below sets its own
+    alternates: { canonical: "/" },
+    title: settings.seoTitle || settings.siteName,
+    description: settings.seoDescription || undefined,
+  };
+}
+
+// Entrance animations hide their element until it scrolls into view; this
+// class is only set when JavaScript runs, so nothing stays hidden without it.
+const ANIM_SCRIPT = "document.documentElement.classList.add('g4l-anim')";
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const content = await getPublishedContent();
   return (
     <html
       lang="en"
-      className={`${playfairDisplay.variable} ${dmSans.variable} ${greatVibes.variable} h-full antialiased`}
+      className={`${playfairDisplay.variable} ${dmSans.variable} ${greatVibes.variable} ${jost.variable} ${gildaDisplay.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: ANIM_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <VisitTracker />
-        <CartProvider>{children}</CartProvider>
+        <SiteProvider initialContent={content}>
+          <CartProvider>{children}</CartProvider>
+        </SiteProvider>
       </body>
     </html>
   );

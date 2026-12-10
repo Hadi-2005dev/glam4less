@@ -9,6 +9,19 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // The site may be shown in a frame only by itself (the live preview of the
+  // visual editor), never embedded by another website.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

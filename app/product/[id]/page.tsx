@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "../../components/product";
+import { getPublishedContent } from "@/lib/site/server";
 import ProductDetailClient from "./ProductDetailClient";
 
 type Params = { id: string };
@@ -17,17 +18,19 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const product = await getProduct(id);
+  const [product, content] = await Promise.all([getProduct(id), getPublishedContent()]);
+  const site = content.settings.siteName;
 
   if (!product) {
-    return { title: "Product not found — Glam4Less" };
+    return { title: `Product not found — ${site}` };
   }
 
   return {
-    title: `${product.title} — Glam4Less`,
+    title: `${product.title} — ${site}`,
     description: product.description,
+    alternates: { canonical: `/product/${id}` },
     openGraph: {
-      title: `${product.title} — Glam4Less`,
+      title: `${product.title} — ${site}`,
       description: product.description,
       images: product.image_url ? [product.image_url] : [],
     },

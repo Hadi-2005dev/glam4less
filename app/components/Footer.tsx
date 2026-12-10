@@ -1,5 +1,7 @@
-import Link from "next/link";
-import { Instagram, Users } from "lucide-react";
+"use client";
+
+import { NodesWithStyles } from "./site/RenderNodes";
+import { useSite } from "./site/SiteProvider";
 
 export const INSTAGRAM_URL = "https://www.instagram.com/glam4less.lb/";
 export const WHATSAPP_COMMUNITY_URL = "https://chat.whatsapp.com/DXT76PWDbKLExLyosyLAiz";
@@ -12,80 +14,19 @@ export function WhatsAppIcon({ className = "w-5 h-5 fill-current" }: { className
   );
 }
 
+/** Site footer: blocks edited in the visual editor (shared by every page). */
 export function Footer() {
+  const { content, editing } = useSite();
+  if (content.footer.length === 0) {
+    return editing ? (
+      <footer className="px-4 py-6">
+        <div className="g4l-empty-hint">Pied de page vide — ajoutez des éléments depuis le panneau « Structure »</div>
+      </footer>
+    ) : null;
+  }
   return (
-    <footer className="border-t border-border mt-10 px-4 md:px-6 lg:px-10 py-8">
-      <div className="max-w-4xl mx-auto flex flex-col items-center text-center sm:flex-row sm:items-start sm:text-left sm:justify-center gap-10 sm:gap-20">
-        <div className="flex flex-col items-center sm:items-start">
-          <div className="flex items-center gap-2 mb-2">
-            <img src="/icon.png" alt="Glam4Less" className="w-7 h-7 rounded-full" />
-            <span
-              className="text-lg font-bold text-primary tracking-wide"
-              style={{ fontFamily: "var(--font-display-family)" }}
-            >
-              Glam4Less
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground max-w-xs">
-            Feel Beautiful, Pay Less. Quality beauty essentials at prices that make sense.
-          </p>
-        </div>
-
-        <div className="flex flex-col items-center sm:items-start gap-2">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-            About
-          </span>
-          <Link
-            href="/about"
-            className="text-sm text-foreground hover:text-primary transition-colors"
-          >
-            About Us
-          </Link>
-          <Link
-            href="/shipping"
-            className="text-sm text-foreground hover:text-primary transition-colors"
-          >
-            Shipping &amp; Returns
-          </Link>
-        </div>
-
-        <div className="flex flex-col items-center sm:items-start gap-2">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-            Get in touch
-          </span>
-          <a
-            href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors"
-          >
-            <WhatsAppIcon className="w-4 h-4 fill-current" />
-            Order via WhatsApp
-          </a>
-          <a
-            href={WHATSAPP_COMMUNITY_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors"
-          >
-            <Users size={16} />
-            Join our WhatsApp community
-          </a>
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 text-sm text-foreground hover:text-primary transition-colors"
-          >
-            <Instagram size={16} />
-            @glam4less.lb
-          </a>
-        </div>
-      </div>
-
-      <p className="text-center text-xs text-muted-foreground mt-8">
-        © {new Date().getFullYear()} Glam4Less. All rights reserved.
-      </p>
+    <footer>
+      <NodesWithStyles nodes={content.footer} />
     </footer>
   );
 }
