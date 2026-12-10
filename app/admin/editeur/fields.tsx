@@ -744,11 +744,11 @@ export function MediaInput({
 }: {
   value: string | undefined;
   onChange: (v: string) => void;
-  kind: "image" | "video" | "lottie";
+  kind: "image" | "video" | "lottie" | "audio";
   removable?: boolean;
 }) {
   const { openMedia } = useEditor();
-  const label = kind === "image" ? "une image" : kind === "video" ? "une vidéo" : "une animation";
+  const label = kind === "image" ? "une image" : kind === "video" ? "une vidéo" : kind === "audio" ? "un son" : "une animation";
   return (
     <div className="space-y-2">
       <button
@@ -762,6 +762,8 @@ export function MediaInput({
             <img src={value} alt="" className="w-full max-h-44 object-contain bg-[repeating-conic-gradient(#f4f4f5_0%_25%,#fff_0%_50%)] bg-[length:16px_16px]" />
           ) : kind === "video" ? (
             <span className="p-4 break-all text-xs">🎬 {value.split("/").pop()}</span>
+          ) : kind === "audio" ? (
+            <span className="p-4 break-all text-xs">🎵 {value.split("/").pop()?.replace(/^\d+-/, "")}</span>
           ) : (
             <span className="p-4 break-all text-xs">✨ {value.split("/").pop()}</span>
           )

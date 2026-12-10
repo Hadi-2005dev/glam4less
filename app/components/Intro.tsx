@@ -120,7 +120,9 @@ export function Intro({ intro }: { intro: IntroSettings }) {
     try {
       const src = ctx.createBufferSource();
       src.buffer = buffer;
-      src.connect(speakerChain(ctx));
+      // the built-in door clip needs the speaker fix; an uploaded sound is played as it is
+      if (intro.soundUrl) src.connect(ctx.destination);
+      else src.connect(speakerChain(ctx));
       src.start(0, late);
       sound.current.src = src;
     } catch {}
@@ -146,7 +148,7 @@ export function Intro({ intro }: { intro: IntroSettings }) {
         const ctx = w.__g4lIntroCtx ?? new Ctx();
         w.__g4lIntroCtx = ctx;
         sound.current.ctx = ctx;
-        fetch(SOUND_SRC)
+        fetch(intro.soundUrl || SOUND_SRC)
           .then((r) => r.arrayBuffer())
           .then((b) => ctx.decodeAudioData(b))
           .then((buffer) => {
@@ -181,6 +183,8 @@ export function Intro({ intro }: { intro: IntroSettings }) {
     <div
       className="g4l-intro"
       data-phase={phase}
+      data-style={intro.style}
+      data-rib={intro.ribbonColor}
       role="dialog"
       aria-label={[intro.ribbon1[0], intro.ribbon1[1]].filter(Boolean).join(" · ") || "Welcome"}
       onClick={() => open(true)}

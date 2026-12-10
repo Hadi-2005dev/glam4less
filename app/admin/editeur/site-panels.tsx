@@ -984,6 +984,19 @@ export function SettingsPanel() {
           automatique.
         </p>
         <Toggle checked={s.intro.enabled} onChange={(v) => setIntro({ enabled: v })} label="Montrer l’animation" />
+        <Field label="Type d’animation">
+          <Select
+            value={s.intro.style}
+            onChange={(v) => setIntro({ style: v as Settings["intro"]["style"] })}
+            options={[
+              { value: "doors", label: "Deux portes qui s’ouvrent (3D)" },
+              { value: "curtain", label: "Portes coulissantes (gauche / droite)" },
+              { value: "shutter", label: "Ouverture haut / bas" },
+              { value: "lift", label: "Rideau qui remonte" },
+              { value: "zoom", label: "Zoom et fondu" },
+            ]}
+          />
+        </Field>
         <Field label="Affiche" hint="Image en hauteur (format téléphone, 9:16).">
           <MediaInput kind="image" value={s.intro.image} onChange={(v) => setIntro({ image: v || DEFAULT_SETTINGS.intro.image })} removable={false} />
         </Field>
@@ -1002,10 +1015,29 @@ export function SettingsPanel() {
             <TextInput value={s.intro.ribbon2[1]} onChange={(v) => setIntro({ ribbon2: [s.intro.ribbon2[0], v] }, "s:intro:r2b")} />
           </div>
         </Field>
+        <Field label="Couleur des rubans">
+          <Select
+            value={s.intro.ribbonColor}
+            onChange={(v) => setIntro({ ribbonColor: v as Settings["intro"]["ribbonColor"] })}
+            options={[
+              { value: "pink", label: "Rose satin" },
+              { value: "red", label: "Rouge (Noël, Saint-Valentin)" },
+              { value: "black", label: "Noir et or (Black Friday)" },
+              { value: "gold", label: "Doré" },
+              { value: "white", label: "Blanc" },
+            ]}
+          />
+        </Field>
         <Field label="Bouton en bas" hint="Invite à toucher l’écran (vide = caché)">
           <TextInput value={s.intro.hint} onChange={(v) => setIntro({ hint: v }, "s:intro:hint")} />
         </Field>
-        <Toggle checked={s.intro.sound} onChange={(v) => setIntro({ sound: v })} label="Son de la porte" />
+        <Toggle checked={s.intro.sound} onChange={(v) => setIntro({ sound: v })} label="Son" />
+        {s.intro.sound && (
+          <Field label="Quel son ?" hint="Un son court (2 à 6 secondes) est le mieux. Retirer = revenir au son de la porte.">
+            <MediaInput kind="audio" value={s.intro.soundUrl || undefined} onChange={(v) => setIntro({ soundUrl: v })} />
+            {!s.intro.soundUrl && <p className="text-[11px] text-zinc-500 mt-1">Actuellement : le son de la porte.</p>}
+          </Field>
+        )}
         <Field
           label="S’ouvre toute seule après"
           hint="Si personne ne touche l’écran, les portes s’ouvrent seules mais sans son (les téléphones l’interdisent). 0 = attendre que la cliente touche : tout le monde entend le son."

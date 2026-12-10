@@ -5,7 +5,7 @@ import type { EditTarget, SiteContent } from "@/lib/site/types";
 import type { Device } from "@/lib/site/bridge";
 import type { Bp } from "./ops";
 
-export type MediaKind = "image" | "video" | "lottie" | "any";
+export type MediaKind = "image" | "video" | "lottie" | "audio" | "any";
 
 export type EditorApi = {
   content: SiteContent;

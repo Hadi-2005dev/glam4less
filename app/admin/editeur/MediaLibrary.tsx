@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Film, Link as LinkIcon, Loader2, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Check, Film, Link as LinkIcon, Loader2, Music, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { MediaKind } from "./context";
 import { BUILTIN_ANIMATIONS } from "./animations";
@@ -25,12 +25,13 @@ const SITE_IMAGES = [
   "/logo-mark.png",
 ];
 
-type Item = { url: string; name: string; path?: string; kind: "image" | "video" | "lottie" };
+type Item = { url: string; name: string; path?: string; kind: "image" | "video" | "lottie" | "audio" };
 
 function kindOf(name: string): Item["kind"] {
   const n = name.toLowerCase();
   if (/\.(mp4|webm|mov|m4v)$/.test(n)) return "video";
   if (/\.(json|lottie)$/.test(n)) return "lottie";
+  if (/\.(mp3|m4a|aac|wav|ogg|oga|opus)$/.test(n)) return "audio";
   return "image";
 }
 
@@ -75,7 +76,7 @@ export function MediaLibrary({ kind, onPick, onClose }: { kind: MediaKind; onPic
   const fileRef = useRef<HTMLInputElement>(null);
 
   const accept =
-    kind === "image" ? "image/*" : kind === "video" ? "video/mp4,video/webm,video/quicktime" : kind === "lottie" ? ".json,application/json" : "image/*,video/*,.json";
+    kind === "image" ? "image/*" : kind === "video" ? "video/mp4,video/webm,video/quicktime" : kind === "lottie" ? ".json,application/json" : kind === "audio" ? "audio/*,.mp3,.m4a,.aac,.wav,.ogg" : "image/*,video/*,.json";
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.storage.from(BUCKET).list(FOLDER, { limit: 500, sortBy: { column: "created_at", order: "desc" } });
@@ -121,11 +122,13 @@ export function MediaLibrary({ kind, onPick, onClose }: { kind: MediaKind; onPic
         const ext = body !== file && body.type === "image/webp" ? "webp" : (file.name.split(".").pop() || "bin").toLowerCase();
         const base = safeName(file.name.replace(/\.[^.]+$/, ""));
         const path = `${FOLDER}/${Date.now()}-${base}.${ext}`;
-        const { error } = await supabase.storage.from(BUCKET).upload(path, body, {
-          contentType: body.type || (ext === "json" ? "application/json" : undefined),
-          cacheControl: "31536000",
-          upsert: false,
-        });
+        const options = { contentType: body.type || (ext === "json" ? "application/json" : undefined), cacheControl: "31536000", upsert: false };
+        let { error } = await supabase.storage.from(BUCKET).upload(path, body, options);
+        // Older storage setups only accept pictures and videos. A sound file plays the same
+        // whatever type it is stored under, so it is stored as a video file in that case.
+        if (error && kindOf(path) === "audio" && /mime|type/i.test(error.message)) {
+          ({ error } = await supabase.storage.from(BUCKET).upload(path, body, { ...options, contentType: "video/mp4" }));
+        }
         if (error) throw error;
         last = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       } catch (e) {
@@ -147,7 +150,7 @@ export function MediaLibrary({ kind, onPick, onClose }: { kind: MediaKind; onPic
   };
 
   const visible = items.filter((i) => kind === "any" || i.kind === kind);
-  const title = kind === "image" ? "Choisir une image" : kind === "video" ? "Choisir une vidéo" : kind === "lottie" ? "Choisir une animation" : "Médiathèque";
+  const title = kind === "image" ? "Choisir une image" : kind === "video" ? "Choisir une vidéo" : kind === "lottie" ? "Choisir une animation" : kind === "audio" ? "Choisir un son" : "Médiathèque";
 
   return (
     <div className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/40" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -197,7 +200,7 @@ export function MediaLibrary({ kind, onPick, onClose }: { kind: MediaKind; onPic
                     <Upload size={20} />
                     <span className="text-sm font-semibold">Envoyer depuis l&apos;appareil</span>
                     <span className="text-[11px] text-rose-500">
-                      {kind === "lottie" ? "Fichier d'animation .json (LottieFiles)" : kind === "video" ? "MP4 ou WebM, 50 Mo max" : "Photos, GIF animés… (réduites automatiquement)"}
+                      {kind === "lottie" ? "Fichier d'animation .json (LottieFiles)" : kind === "audio" ? "MP3, M4A ou WAV, quelques secondes" : kind === "video" ? "MP4 ou WebM, 50 Mo max" : "Photos, GIF animés… (réduites automatiquement)"}
                     </span>
                   </>
                 )}
@@ -222,6 +225,11 @@ export function MediaLibrary({ kind, onPick, onClose }: { kind: MediaKind; onPic
                         {it.kind === "image" ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={it.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                        ) : it.kind === "audio" ? (
+                          <span className="flex flex-col items-center gap-1 text-zinc-500 text-[11px] px-2 text-center break-all">
+                            <Music size={22} />
+                            {it.name.replace(/^\d+-/, "")}
+                          </span>
                         ) : it.kind === "video" ? (
                           <span className="flex flex-col items-center gap-1 text-zinc-500 text-[11px] px-2 text-center break-all">
                             <Film size={22} />
@@ -285,7 +293,9 @@ export function MediaLibrary({ kind, onPick, onClose }: { kind: MediaKind; onPic
           {tab === "link" && (
             <div className="space-y-3 max-w-lg">
               <p className="text-sm text-zinc-600">
-                {kind === "video"
+                {kind === "audio"
+                  ? "Collez le lien direct d'un fichier son (.mp3, .m4a…)."
+                  : kind === "video"
                   ? "Collez le lien d'une vidéo YouTube, Vimeo ou d'un fichier MP4."
                   : kind === "lottie"
                   ? "Collez le lien d'une animation Lottie (.json), par exemple depuis LottieFiles."

@@ -318,9 +318,15 @@ export type Theme = {
   buttonRadius: number;
 };
 
+export type IntroStyle = "doors" | "curtain" | "shutter" | "lift" | "zoom";
+export type IntroRibbonColor = "pink" | "red" | "black" | "gold" | "white";
+
 export type IntroSettings = {
   enabled: boolean;
+  /** How the poster opens onto the shop. */
+  style: IntroStyle;
   image: string;
+  ribbonColor: IntroRibbonColor;
   /** Small text at the top of the poster (e.g. "SHOP NOW"). */
   topText: string;
   /** Ribbons forming an X; each has a text on each side of the crossing. */
@@ -328,6 +334,8 @@ export type IntroSettings = {
   ribbon2: [string, string];
   hint: string;
   sound: boolean;
+  /** Uploaded sound; empty = the built-in door sound. */
+  soundUrl: string;
   /** Seconds before the doors open on their own (silently) if nobody taps; 0 = wait for a tap. */
   autoOpen: number;
 };

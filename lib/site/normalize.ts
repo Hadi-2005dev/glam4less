@@ -80,6 +80,9 @@ export function normalizeContent(raw: unknown): SiteContent {
     ribbon1: pair(settings.intro.ribbon1, di.ribbon1),
     ribbon2: pair(settings.intro.ribbon2, di.ribbon2),
     sound: settings.intro.sound !== false,
+    style: ["doors", "curtain", "shutter", "lift", "zoom"].includes(settings.intro.style) ? settings.intro.style : di.style,
+    ribbonColor: ["pink", "red", "black", "gold", "white"].includes(settings.intro.ribbonColor) ? settings.intro.ribbonColor : di.ribbonColor,
+    soundUrl: typeof settings.intro.soundUrl === "string" ? settings.intro.soundUrl : "",
     autoOpen:
       typeof settings.intro.autoOpen === "number"
         ? settings.intro.autoOpen <= 0

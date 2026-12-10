@@ -561,6 +561,12 @@ html.g4l-intro-on .g4l-intro {
   transition: opacity 0.6s ease;
 }
 .g4l-intro[data-phase="fading"] { opacity: 0; pointer-events: none; }
+/* ribbon colours (chosen in the editor) */
+.g4l-intro { --g4l-rib-bg: linear-gradient(180deg, #f4d9db 0%, #e9c1c5 38%, #dcabb1 52%, #e7bec2 70%, #f1d1d4 100%); --g4l-rib-fg: #5e323c; }
+.g4l-intro[data-rib="red"] { --g4l-rib-bg: linear-gradient(180deg, #e65a69 0%, #c21d33 38%, #970f22 52%, #c42a3c 72%, #e2566a 100%); --g4l-rib-fg: #fff1e2; }
+.g4l-intro[data-rib="black"] { --g4l-rib-bg: linear-gradient(180deg, #474747 0%, #1c1c1c 38%, #050505 52%, #222 72%, #444 100%); --g4l-rib-fg: #e9cd8f; }
+.g4l-intro[data-rib="gold"] { --g4l-rib-bg: linear-gradient(180deg, #f8e6ae 0%, #dcb563 38%, #b98b36 52%, #dbb666 72%, #f4dea0 100%); --g4l-rib-fg: #4a3410; }
+.g4l-intro[data-rib="white"] { --g4l-rib-bg: linear-gradient(180deg, #ffffff 0%, #f4f1ef 38%, #e3dedb 52%, #f3f0ee 72%, #ffffff 100%); --g4l-rib-fg: #3a3035; }
 
 .g4l-door {
   position: absolute;
@@ -573,10 +579,29 @@ html.g4l-intro-on .g4l-intro {
 }
 .g4l-door-l { left: 0; transform-origin: left center; }
 .g4l-door-r { right: 0; transform-origin: right center; }
-.g4l-intro[data-phase="opening"] .g4l-door-l,
-.g4l-intro[data-phase="fading"] .g4l-door-l { transform: rotateY(-96deg); }
-.g4l-intro[data-phase="opening"] .g4l-door-r,
-.g4l-intro[data-phase="fading"] .g4l-door-r { transform: rotateY(96deg); }
+/* the five ways of opening (chosen in the editor) */
+.g4l-intro[data-style="doors"]:not([data-phase="idle"]) .g4l-door-l { transform: rotateY(-96deg); }
+.g4l-intro[data-style="doors"]:not([data-phase="idle"]) .g4l-door-r { transform: rotateY(96deg); }
+.g4l-intro[data-style="curtain"] .g4l-door { transition-duration: 1.5s; transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+.g4l-intro[data-style="curtain"]:not([data-phase="idle"]) .g4l-door-l { transform: translateX(-102%); }
+.g4l-intro[data-style="curtain"]:not([data-phase="idle"]) .g4l-door-r { transform: translateX(102%); }
+.g4l-intro[data-style="lift"] .g4l-door { transition-duration: 1.4s; transition-timing-function: cubic-bezier(0.7, 0, 0.3, 1); }
+.g4l-intro[data-style="lift"]:not([data-phase="idle"]) .g4l-door { transform: translateY(-102%); }
+.g4l-intro[data-style="zoom"] .g4l-door {
+  transition: transform 1.6s cubic-bezier(0.45, 0, 0.7, 0.3) var(--g4l-door-delay, 0.9s), opacity 1.4s ease-in var(--g4l-door-delay, 0.9s);
+}
+.g4l-intro[data-style="zoom"] .g4l-door-l { transform-origin: right center; }
+.g4l-intro[data-style="zoom"] .g4l-door-r { transform-origin: left center; }
+.g4l-intro[data-style="zoom"]:not([data-phase="idle"]) .g4l-door { transform: scale(1.8); opacity: 0; }
+/* shutter: the poster splits into a top and a bottom half */
+.g4l-intro[data-style="shutter"] .g4l-door { width: 100%; left: 0; right: 0; transition-duration: 1.5s; transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+.g4l-intro[data-style="shutter"] .g4l-door-l { top: 0; bottom: 50%; }
+.g4l-intro[data-style="shutter"] .g4l-door-r { top: 50%; bottom: 0; }
+.g4l-intro[data-style="shutter"] .g4l-intro-scene { width: 100%; height: 200%; left: 0; right: auto; }
+.g4l-intro[data-style="shutter"] .g4l-door-l .g4l-intro-scene { top: 0; bottom: auto; }
+.g4l-intro[data-style="shutter"] .g4l-door-r .g4l-intro-scene { top: auto; bottom: 0; }
+.g4l-intro[data-style="shutter"]:not([data-phase="idle"]) .g4l-door-l { transform: translateY(-102%); }
+.g4l-intro[data-style="shutter"]:not([data-phase="idle"]) .g4l-door-r { transform: translateY(102%); }
 /* gold door edges, only visible once the doors move */
 .g4l-door::after {
   content: "";
@@ -590,7 +615,10 @@ html.g4l-intro-on .g4l-intro {
 }
 .g4l-door-l::after { right: 0; }
 .g4l-door-r::after { left: 0; }
-.g4l-intro[data-phase="opening"] .g4l-door::after { opacity: 1; }
+.g4l-intro[data-phase="opening"]:is([data-style="doors"], [data-style="curtain"], [data-style="shutter"]) .g4l-door::after { opacity: 1; }
+.g4l-intro[data-style="shutter"] .g4l-door::after { top: auto; bottom: auto; left: 0; right: 0; width: auto; height: 6px; background: linear-gradient(180deg, #5c3d22, #c9a36a 45%, #f3dcae 60%, #8a6237); }
+.g4l-intro[data-style="shutter"] .g4l-door-l::after { bottom: 0; }
+.g4l-intro[data-style="shutter"] .g4l-door-r::after { top: 0; }
 
 .g4l-intro-scene {
   position: absolute;
@@ -659,13 +687,13 @@ html.g4l-intro-on .g4l-intro {
   align-items: center;
   justify-content: space-between;
   padding: 0 5%;
-  background: linear-gradient(180deg, #f4d9db 0%, #e9c1c5 38%, #dcabb1 52%, #e7bec2 70%, #f1d1d4 100%);
+  background: var(--g4l-rib-bg);
   clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%);
   font-family: var(--font-gilda-display), Georgia, serif;
   font-size: 2.85cqw;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #5e323c;
+  color: var(--g4l-rib-fg);
   white-space: nowrap;
 }
 .g4l-rib-band span { width: 46%; text-align: center; overflow: hidden; text-overflow: ellipsis; }
@@ -682,7 +710,18 @@ html.g4l-intro-on .g4l-intro {
   opacity: 0;
   pointer-events: none;
 }
-.g4l-intro[data-phase="opening"] .g4l-intro-seam { animation: g4l-seam 1.3s ease forwards; }
+.g4l-intro[data-phase="opening"]:is([data-style="doors"], [data-style="curtain"]) .g4l-intro-seam { animation: g4l-seam 1.3s ease forwards; }
+.g4l-intro[data-style="shutter"] .g4l-intro-seam {
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: auto;
+  width: auto;
+  height: 3px;
+  transform: translateY(-50%) scaleX(0);
+  background: linear-gradient(90deg, transparent, #fff6dc 15%, #ffffff 50%, #fff6dc 85%, transparent);
+}
+.g4l-intro[data-phase="opening"][data-style="shutter"] .g4l-intro-seam { animation: g4l-seam-h 1.3s ease forwards; }
 .g4l-intro-glow {
   position: absolute;
   inset: 0;
@@ -732,5 +771,11 @@ html.g4l-intro-on .g4l-intro {
   45% { opacity: 1; transform: translateX(-50%) scaleY(1); }
   75% { opacity: 1; transform: translateX(-50%) scaleY(1); }
   100% { opacity: 0; transform: translateX(-50%) scaleY(1); }
+}
+@keyframes g4l-seam-h {
+  0% { opacity: 0; transform: translateY(-50%) scaleX(0); }
+  45% { opacity: 1; transform: translateY(-50%) scaleX(1); }
+  75% { opacity: 1; transform: translateY(-50%) scaleX(1); }
+  100% { opacity: 0; transform: translateY(-50%) scaleX(1); }
 }
 @keyframes g4l-glow { 0%, 30% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 0; } }
