@@ -39,6 +39,8 @@ export function VisitTracker() {
   useEffect(() => {
     if (pathname.startsWith("/admin") || pathname.startsWith("/login")) return;
     if (isLocalHost(window.location.hostname)) return;
+    // Search engines and link previews run the page too: they are not visitors.
+    if (navigator.webdriver || /bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|whatsapp|telegram|vercel/i.test(navigator.userAgent)) return;
     if (localStorage.getItem(STAFF_DEVICE_KEY)) return;
 
     let cancelled = false;
