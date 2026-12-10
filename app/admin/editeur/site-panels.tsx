@@ -1006,8 +1006,11 @@ export function SettingsPanel() {
           <TextInput value={s.intro.hint} onChange={(v) => setIntro({ hint: v }, "s:intro:hint")} />
         </Field>
         <Toggle checked={s.intro.sound} onChange={(v) => setIntro({ sound: v })} label="Son de la porte" />
-        <Field label="S’ouvre toute seule après" hint="Si personne ne touche l’écran (sans son).">
-          <NumberInput value={s.intro.autoOpen} onChange={(v) => setIntro({ autoOpen: v ?? 4 }, "s:intro:auto")} min={2} max={15} step={0.5} unit="s" />
+        <Field
+          label="S’ouvre toute seule après"
+          hint="Si personne ne touche l’écran, les portes s’ouvrent seules mais sans son (les téléphones l’interdisent). 0 = attendre que la cliente touche : tout le monde entend le son."
+        >
+          <NumberInput value={s.intro.autoOpen} onChange={(v) => setIntro({ autoOpen: v ?? 0 }, "s:intro:auto")} min={0} max={15} step={0.5} unit="s" />
         </Field>
         <p className="text-[11px] text-zinc-400 leading-snug">
           Pour la revoir sur le site publié : ouvrez-le dans un nouvel onglet (elle ne se rejoue pas dans le même onglet).

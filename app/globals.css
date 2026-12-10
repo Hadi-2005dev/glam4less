@@ -554,6 +554,7 @@ html.g4l-intro-on .g4l-intro {
   inset: 0;
   z-index: 2147483000;
   perspective: 1300px;
+  container-type: size;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -599,40 +600,29 @@ html.g4l-intro-on .g4l-intro {
   background: linear-gradient(180deg, #cfa6aa 0%, #d8b5b6 50%, #d3afb2 100%);
 }
 .g4l-door-l .g4l-intro-scene { left: 0; }
-/* wide screens: a blurred copy of the poster fills the sides */
-.g4l-intro-blur { display: none; }
-@media (orientation: landscape) {
-  .g4l-intro-blur {
-    display: block;
-    position: absolute;
-    inset: -40px;
-    width: calc(100% + 80px);
-    height: calc(100% + 80px);
-    object-fit: cover;
-    filter: blur(28px) saturate(1.1) brightness(1.05);
-    opacity: 0.85;
-  }
+/* a blurred copy of the poster fills whatever the poster does not cover */
+.g4l-intro-blur {
+  position: absolute;
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(28px) saturate(1.1) brightness(1.05);
+  opacity: 0.85;
 }
 .g4l-door-r .g4l-intro-scene { right: 0; }
 
-/* the poster keeps its 9:16 shape. Phones: fills the screen, anchored bottom-left
-   (a little of the right edge may be cut). Wide screens: full height, centered. */
+/* the whole poster is always visible, as large as the visible screen allows
+   (measured on the overlay itself, so phone browser bars are taken into account) */
 .g4l-intro-stage {
   position: absolute;
-  left: 0;
-  bottom: 0;
-  width: max(100vw, 56.25vh);
+  left: 50%;
+  top: 50%;
+  width: min(100cqw, 56.25cqh);
   aspect-ratio: 9 / 16;
+  transform: translate(-50%, -50%);
   container-type: inline-size;
-}
-@media (orientation: landscape) {
-  .g4l-intro-stage {
-    left: 50%;
-    width: auto;
-    height: 100%;
-    transform: translateX(-50%);
-    box-shadow: 0 0 80px rgba(90, 40, 50, 0.25);
-  }
+  box-shadow: 0 0 60px rgba(90, 40, 50, 0.25);
 }
 .g4l-intro-img {
   position: absolute;

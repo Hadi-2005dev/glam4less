@@ -328,7 +328,7 @@ export type IntroSettings = {
   ribbon2: [string, string];
   hint: string;
   sound: boolean;
-  /** Seconds before the doors open on their own (silently) if nobody taps. */
+  /** Seconds before the doors open on their own (silently) if nobody taps; 0 = wait for a tap. */
   autoOpen: number;
 };
 

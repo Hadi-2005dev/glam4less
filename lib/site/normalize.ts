@@ -80,7 +80,12 @@ export function normalizeContent(raw: unknown): SiteContent {
     ribbon1: pair(settings.intro.ribbon1, di.ribbon1),
     ribbon2: pair(settings.intro.ribbon2, di.ribbon2),
     sound: settings.intro.sound !== false,
-    autoOpen: typeof settings.intro.autoOpen === "number" ? Math.min(30, Math.max(2, settings.intro.autoOpen)) : di.autoOpen,
+    autoOpen:
+      typeof settings.intro.autoOpen === "number"
+        ? settings.intro.autoOpen <= 0
+          ? 0
+          : Math.min(30, Math.max(2, settings.intro.autoOpen))
+        : di.autoOpen,
   };
   if (!Array.isArray(settings.categories) || settings.categories.length === 0) {
     settings.categories = d.settings.categories;

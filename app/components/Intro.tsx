@@ -161,7 +161,7 @@ export function Intro({ intro }: { intro: IntroSettings }) {
     } catch {}
     if ((window as unknown as { __g4lIntroTap?: number }).__g4lIntroTap) {
       open(true); // tapped while the page was still starting
-    } else {
+    } else if (intro.autoOpen > 0) {
       timers.current.push(window.setTimeout(() => open(false), intro.autoOpen * 1000));
     }
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
