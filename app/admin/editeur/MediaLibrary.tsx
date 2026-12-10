@@ -10,6 +10,17 @@ const BUCKET = "site-media";
 const FOLDER = "uploads";
 
 const SITE_IMAGES = [
+  // images of the current shop design (banner collage for computer and phone, satin background...)
+  "/style/hero-collage.webp",
+  "/style/hero-collage-m.webp",
+  "/style/hero-satin.jpg",
+  "/style/about-collage.webp",
+  "/style/cat-lips.jpg",
+  "/style/cat-eyes.jpg",
+  "/style/cat-face.jpg",
+  "/style/cat-perfume.jpg",
+  "/style/cat-skincare.jpg",
+  "/intro/pink-friday.jpg",
   "/redesign/hero.jpg",
   "/redesign/cat-lips.jpg",
   "/redesign/cat-eyes.jpg",
