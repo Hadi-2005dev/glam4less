@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext } from "react";
+import { Pencil } from "lucide-react";
 import type { Node } from "@/lib/site/types";
 import { useCart } from "../../context/CartContext";
 import type { Product } from "../product";
@@ -20,7 +21,7 @@ type ProductsProps = {
 
 export function ProductsBlock({ node }: { node: Node }) {
   const p = node.props as ProductsProps;
-  const { editing } = useSite();
+  const { editing, postToEditor } = useSite();
   const catalog = useContext(CatalogContext);
   const { products, loading } = useAllProducts();
   const { addToCart } = useCart();
@@ -59,9 +60,28 @@ export function ProductsBlock({ node }: { node: Node }) {
         </div>
       )}
       <div className="g4l-grid">
-        {list.map((product) => (
-          <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
-        ))}
+        {list.map((product) =>
+          editing ? (
+            // Products come from the catalog, not from the page design: in the editor each
+            // card gets a button that opens the product's own form (photos, price, stock...).
+            <div key={product.id} className="relative h-full">
+              <ProductCard product={product} onAddToCart={addToCart} />
+              <button
+                type="button"
+                className="g4l-ov-ui absolute top-2 left-2 z-20 inline-flex items-center gap-1 rounded-full bg-rose-600 text-white text-[11px] font-semibold px-2.5 py-1.5 shadow-md hover:bg-rose-700"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  postToEditor({ type: "g4l:product", id: String(product.id) });
+                }}
+              >
+                <Pencil size={12} /> Modifier
+              </button>
+            </div>
+          ) : (
+            <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
+          ),
+        )}
         {n === 0 && !loading && (
           <div className="col-span-full text-center py-20">
             <p className="text-3xl mb-3">🔍</p>

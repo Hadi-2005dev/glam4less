@@ -48,6 +48,8 @@ import { AddPanel, LayersPanel, PagesPanel, pageName } from "./panels";
 import { HeaderPanel, HistoryPanel, SettingsPanel, TargetInspector, TextsPanel, ThemePanel, targetTitle } from "./site-panels";
 import { NodeInspector } from "./Inspector";
 import { MediaLibrary } from "./MediaLibrary";
+import { ProductForm } from "../ProductForm";
+import type { Product } from "../shared";
 
 type SaveState = "idle" | "dirty" | "saving" | "saved" | "error" | "local";
 type Toast = { id: number; msg: string; tone: "ok" | "error" };
@@ -156,6 +158,9 @@ export default function Editor() {
   const [sheet, setSheet] = useState<{ kind: "panel"; panel: PanelKey } | { kind: "inspector" } | { kind: "more" } | null>(null);
   const [media, setMedia] = useState<{ kind: MediaKind; onPick: (url: string) => void } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  /** product opened from its "Modifier" button in the preview */
+  const [productEdit, setProductEdit] = useState<Product | null>(null);
+  const reloadScroll = useRef<number | null>(null);
   const [frameReady, setFrameReady] = useState(false);
   const [layoutWide, setLayoutWide] = useState(wide);
   // Switching between the computer and phone layouts re-creates the frame:
@@ -505,6 +510,30 @@ export default function Editor() {
     pageEditableRef.current = pageEditable;
   });
 
+  const openProduct = useCallback(
+    async (id: string) => {
+      const { data, error } = await supabase.from("products").select("*").eq("id", id).single();
+      if (error || !data) {
+        toast("Ce produit est introuvable (il a peut-être été supprimé).", "error");
+        return;
+      }
+      setProductEdit(data as Product);
+    },
+    [supabase, toast],
+  );
+  const openProductRef = useRef(openProduct);
+  useEffect(() => {
+    openProductRef.current = openProduct;
+  });
+
+  /** Reloads the preview so it shows the product as saved, staying at the same place on the page. */
+  const reloadPreview = () => {
+    const w = frameRef.current?.contentWindow;
+    if (!w) return;
+    reloadScroll.current = w.scrollY;
+    w.location.reload();
+  };
+
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
@@ -517,6 +546,12 @@ export default function Editor() {
           if (contentRef.current) {
             post({ type: "g4l:content", content: contentRef.current, editing: editingRef.current, device: deviceRef.current });
             post({ type: "g4l:select", target: selectedRef.current });
+          }
+          if (reloadScroll.current !== null) {
+            const y = reloadScroll.current;
+            reloadScroll.current = null;
+            // products load a moment after the page: scroll back a few times while it grows
+            [150, 600, 1200].forEach((ms) => window.setTimeout(() => frameRef.current?.contentWindow?.scrollTo(0, y), ms));
           }
           return;
         case "g4l:location":
@@ -544,6 +579,9 @@ export default function Editor() {
           h.shortcut(msg.key, msg.shift);
           return;
         case "g4l:rendered":
+          return;
+        case "g4l:product":
+          void openProductRef.current(msg.id);
           return;
       }
     };
@@ -874,6 +912,22 @@ export default function Editor() {
   );
 
   // ---- desktop layout ----------------------------------------------------------
+  const siteCategories = content?.settings.categories ?? [];
+  const productForm = productEdit && (
+    <ProductForm
+      key={productEdit.id}
+      categories={siteCategories.includes(productEdit.category) ? siteCategories : [...siteCategories, productEdit.category]}
+      product={productEdit}
+      defaultCategory={productEdit.category}
+      onClose={() => setProductEdit(null)}
+      onSaved={(title) => {
+        toast(`Produit enregistré : ${title}`);
+        setProductEdit(null);
+        reloadPreview();
+      }}
+    />
+  );
+
   if (wide) {
     return (
       <EditorContext.Provider value={api!}>
@@ -958,6 +1012,7 @@ export default function Editor() {
           </div>
           <Toasts toasts={toasts} />
           {media && <MediaLibrary kind={media.kind} onPick={media.onPick} onClose={() => setMedia(null)} />}
+        {productForm}
         </div>
       </EditorContext.Provider>
     );
@@ -1083,6 +1138,7 @@ export default function Editor() {
         )}
         <Toasts toasts={toasts} top={64} />
         {media && <MediaLibrary kind={media.kind} onPick={media.onPick} onClose={() => setMedia(null)} />}
+        {productForm}
       </div>
     </EditorContext.Provider>
   );

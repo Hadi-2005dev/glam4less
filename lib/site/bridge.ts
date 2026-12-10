@@ -23,7 +23,9 @@ export type FromPreview =
   | { type: "g4l:pos"; id: string; pos: FreePos; mobile: boolean }
   | { type: "g4l:style"; id: string; patch: StyleProps; mobile: boolean }
   | { type: "g4l:action"; id: string; action: NodeAction }
-  | { type: "g4l:key"; key: string; ctrl: boolean; shift: boolean };
+  | { type: "g4l:key"; key: string; ctrl: boolean; shift: boolean }
+  /** "Modifier" was tapped on a product card: open that product's form in the editor. */
+  | { type: "g4l:product"; id: string };
 
 export function isFromPreview(data: unknown): data is FromPreview {
   return !!data && typeof data === "object" && typeof (data as { type?: unknown }).type === "string" && (data as { type: string }).type.startsWith("g4l:");
