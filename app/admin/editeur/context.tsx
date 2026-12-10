@@ -24,6 +24,8 @@ export type EditorApi = {
   goToPage: (key: string) => void;
   openMedia: (kind: MediaKind, onPick: (url: string) => void) => void;
   replay: (id: string) => void;
+  /** Plays the opening animation in the preview. */
+  previewIntro: () => void;
   toast: (msg: string, tone?: "ok" | "error") => void;
   /** Opens a left panel (e.g. "add" after the "+" action). */
   openPanel: (panel: PanelKey) => void;

@@ -397,6 +397,7 @@ export default function Editor() {
   const setDevice = useCallback((d: Device) => setDeviceState(d), []);
   const openMedia = useCallback((kind: MediaKind, onPick: (url: string) => void) => setMedia({ kind, onPick }), []);
   const replay = useCallback((id: string) => post({ type: "g4l:replay", id }), [post]);
+  const previewIntro = useCallback(() => post({ type: "g4l:intro" }), [post]);
   const openPanel = useCallback(
     (p: PanelKey) => {
       if (wide) setPanel(p);
@@ -694,12 +695,13 @@ export default function Editor() {
             goToPage,
             openMedia,
             replay,
+            previewIntro,
             toast,
             openPanel,
             canSave: dbReady,
           }
         : null,
-    [content, update, sel, select, hover, device, setDevice, bp, pageKey, pageEditable, goToPage, openMedia, replay, toast, openPanel, dbReady]
+    [content, update, sel, select, hover, device, setDevice, bp, pageKey, pageEditable, goToPage, openMedia, replay, previewIntro, toast, openPanel, dbReady]
   );
 
   // ---- render -------------------------------------------------------------------

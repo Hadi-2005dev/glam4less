@@ -81,7 +81,8 @@ function Poster({ intro }: { intro: IntroSettings }) {
   );
 }
 
-export function Intro({ intro }: { intro: IntroSettings }) {
+/** `preview`: played on request in the editor (always shown, not remembered as seen). */
+export function Intro({ intro, preview = false, onDone }: { intro: IntroSettings; preview?: boolean; onDone?: () => void }) {
   const [phase, setPhase] = useState<Phase>("idle");
   // The sound is decoded in advance so it starts at the exact moment of the tap
   // (a plain <audio> tag can lag by a second or more and fall out of step with the doors).
@@ -89,9 +90,12 @@ export function Intro({ intro }: { intro: IntroSettings }) {
   const timers = useRef<number[]>([]);
   const started = useRef(false);
 
+  const onClass = preview ? "g4l-intro-preview" : "g4l-intro-on";
+
   const finish = () => {
-    document.documentElement.classList.remove("g4l-intro-on");
+    document.documentElement.classList.remove(onClass);
     setPhase("done");
+    onDone?.();
   };
 
   const open = (withSound: boolean) => {
@@ -140,7 +144,8 @@ export function Intro({ intro }: { intro: IntroSettings }) {
 
   useEffect(() => {
     // not shown on this visit: the overlay stays hidden by the stylesheet
-    if (!document.documentElement.classList.contains("g4l-intro-on")) return;
+    if (preview) document.documentElement.classList.add(onClass);
+    else if (!document.documentElement.classList.contains("g4l-intro-on")) return;
     if (intro.sound) {
       try {
         const w = window as unknown as { __g4lIntroCtx?: AudioContext; webkitAudioContext?: typeof AudioContext };
@@ -159,7 +164,7 @@ export function Intro({ intro }: { intro: IntroSettings }) {
       } catch {}
     }
     try {
-      sessionStorage.setItem(SEEN_KEY, "1");
+      if (!preview) sessionStorage.setItem(SEEN_KEY, "1");
     } catch {}
     if ((window as unknown as { __g4lIntroTap?: number }).__g4lIntroTap) {
       open(true); // tapped while the page was still starting
@@ -181,9 +186,11 @@ export function Intro({ intro }: { intro: IntroSettings }) {
 
   return (
     <div
-      className="g4l-intro"
+      // g4l-ov-ui: in the editor preview, taps reach the animation instead of selecting the page
+      className="g4l-intro g4l-ov-ui"
       data-phase={phase}
       data-style={intro.style}
+      data-preview={preview ? "" : undefined}
       data-rib={intro.ribbonColor}
       role="dialog"
       aria-label={[intro.ribbon1[0], intro.ribbon1[1]].filter(Boolean).join(" · ") || "Welcome"}

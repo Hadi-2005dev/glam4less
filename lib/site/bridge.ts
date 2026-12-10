@@ -10,7 +10,9 @@ export type ToPreview =
   | { type: "g4l:select"; target: EditTarget | null; scroll?: boolean }
   | { type: "g4l:hover"; target: EditTarget | null }
   | { type: "g4l:navigate"; path: string }
-  | { type: "g4l:replay"; id: string };
+  | { type: "g4l:replay"; id: string }
+  /** plays the opening animation in the preview, with the settings being edited */
+  | { type: "g4l:intro" };
 
 export type NodeAction = "delete" | "duplicate" | "up" | "down" | "parent" | "add" | "edit-text";
 

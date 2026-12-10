@@ -11,6 +11,7 @@ import { fillText } from "@/lib/site/texts";
 import type { Tokens } from "@/lib/site/richtext";
 import { pageKeyFromPath } from "@/lib/site/tree";
 import { AnimationObserver } from "./AnimationObserver";
+import { Intro } from "../Intro";
 import { EditOverlay } from "./EditOverlay";
 
 type SiteContextValue = {
@@ -46,6 +47,8 @@ export function SiteProvider({ initialContent, children }: { initialContent: Sit
   const [content, setContent] = useState(initialContent);
   const [inEditor, setInEditor] = useState(false);
   const [editing, setEditing] = useState(false);
+  /** > 0 while the editor is previewing the opening animation */
+  const [introRun, setIntroRun] = useState(0);
   const [device, setDevice] = useState<Device>("desktop");
   const [selected, setSelected] = useState<EditTarget | null>(null);
   const [scrollToSelection, setScrollToSelection] = useState(0);
@@ -90,6 +93,9 @@ export function SiteProvider({ initialContent, children }: { initialContent: Sit
           break;
         case "g4l:navigate":
           router.push(msg.path);
+          break;
+        case "g4l:intro":
+          setIntroRun((n) => n + 1);
           break;
         case "g4l:replay": {
           document.querySelectorAll(`[data-node-id="${CSS.escape(msg.id)}"]`).forEach((el) => {
@@ -158,6 +164,7 @@ export function SiteProvider({ initialContent, children }: { initialContent: Sit
           device={device}
         />
       )}
+      {introRun > 0 && <Intro key={introRun} intro={content.settings.intro} preview onDone={() => setIntroRun(0)} />}
     </SiteContext.Provider>
   );
 }

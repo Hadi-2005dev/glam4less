@@ -1044,8 +1044,16 @@ export function SettingsPanel() {
         >
           <NumberInput value={s.intro.autoOpen} onChange={(v) => setIntro({ autoOpen: v ?? 0 }, "s:intro:auto")} min={0} max={15} step={0.5} unit="s" />
         </Field>
+        <button
+          type="button"
+          onClick={() => set.ed.previewIntro()}
+          className="w-full h-10 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800"
+        >
+          ▶ Voir l’animation
+        </button>
         <p className="text-[11px] text-zinc-400 leading-snug">
-          Pour la revoir sur le site publié : ouvrez-le dans un nouvel onglet (elle ne se rejoue pas dans le même onglet).
+          Joue l’animation dans l’aperçu avec vos réglages (touchez l’affiche pour l’ouvrir avec le son). Sur le site publié, elle se montre une fois par visite :
+          ouvrez-le dans un nouvel onglet pour la revoir.
         </p>
       </Group>
       <Group title="Livraison">

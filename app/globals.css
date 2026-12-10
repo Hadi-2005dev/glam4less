@@ -547,8 +547,11 @@ html.g4l-editing [contenteditable] {
 /* Opening promo: a poster split into two doors that swing open onto the shop */
 /* ------------------------------------------------------------------------- */
 .g4l-intro { display: none; }
-html.g4l-intro-on { overflow: hidden; }
-html.g4l-intro-on .g4l-intro {
+html.g4l-intro-on,
+html.g4l-intro-preview { overflow: hidden; }
+/* the visit animation, or the one played on request in the editor (never both) */
+html.g4l-intro-on .g4l-intro:not([data-preview]),
+html.g4l-intro-preview .g4l-intro[data-preview] {
   display: block;
   position: fixed;
   inset: 0;
