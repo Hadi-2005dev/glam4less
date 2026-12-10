@@ -452,6 +452,36 @@ export function HeaderPanel({ focus }: { focus?: string }) {
             <TextInput value={topbarPlain} onChange={(v) => set.topbar({ text: v }, "topbar:text")} multiline rows={2} />
           </Field>
           {topbarFormatted && <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-2 py-1.5">Ce texte a des couleurs ou du gras : si vous le changez ici, la mise en forme sera retirée.</p>}
+          <Field label="Autres messages (ils s'affichent l'un après l'autre)" hint="Ex. : « PINK FRIDAY · 50% OFF TODAY ONLY ». Chaque message reste environ 4 secondes.">
+            <div className="space-y-2">
+              {h.topbar.more.map((m, i) => (
+                <div key={i} className="flex items-start gap-1.5">
+                  <div className="flex-1 min-w-0">
+                    <TextInput
+                      value={m}
+                      onChange={(v) => set.topbar({ more: h.topbar.more.map((x, j) => (j === i ? v : x)) }, `topbar:more:${i}`)}
+                      placeholder={`Message ${i + 2}`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => set.topbar({ more: h.topbar.more.filter((_, j) => j !== i) })}
+                    className="shrink-0 h-9 px-2 rounded-lg text-xs text-red-600 hover:bg-red-50"
+                    aria-label={`Supprimer le message ${i + 2}`}
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => set.topbar({ more: [...h.topbar.more, ""] })}
+                className="w-full h-9 rounded-lg border border-dashed border-gray-300 text-xs font-medium text-gray-600 hover:bg-gray-50"
+              >
+                + Ajouter un message
+              </button>
+            </div>
+          </Field>
           <Field label="Couleur de fond">
             <ColorInput value={h.topbar.bg} onChange={(v) => set.topbar({ bg: v ?? DEFAULT_HEADER.topbar.bg }, "topbar:bg")} />
           </Field>

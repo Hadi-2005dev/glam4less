@@ -128,6 +128,7 @@ export const DEFAULT_HEADER: HeaderConfig = {
     showHeart: true,
     link: { type: "none" },
     marquee: false,
+    more: [],
   },
   logo: {
     mode: "text",

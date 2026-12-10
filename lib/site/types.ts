@@ -229,6 +229,8 @@ export type HeaderConfig = {
     showHeart: boolean;
     link: LinkTarget;
     marquee: boolean;
+    /** Extra messages shown one after the other after `text` (every few seconds). */
+    more: string[];
   };
   logo: {
     mode: "image" | "text";

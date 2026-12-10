@@ -335,7 +335,106 @@ function sampleCanvasChildren(): Node[] {
   ];
 }
 
+/** Sale banner in the shop's pink satin style + the products that have a promo price. */
+function pinkFridaySection(): Node {
+  const ink = "var(--glam-ink)";
+  const caps = { transform: "uppercase" as const, color: ink, textAlign: "center" as const, whiteSpace: "normal" as const };
+  return section(
+    "Pink Friday",
+    [
+      {
+        id,
+        type: "container",
+        name: "Bannière Pink Friday",
+        props: {},
+        style: {
+          direction: "column",
+          alignItems: "center",
+          gap: 10,
+          width: "100%",
+          padding: { top: 56, right: 24, bottom: 56, left: 24 },
+          background: { type: "image", image: "/style/hero-satin.jpg", size: "cover", position: "center", color: "#f1b9c7" },
+        },
+        mobile: { padding: { top: 40, right: 16, bottom: 40, left: 16 }, gap: 8 },
+        children: [
+          {
+            ...textBlock("♡ Today only ♡"),
+            name: "Petit texte du haut",
+            style: { ...caps, fontSize: 15, fontWeight: 500, letterSpacing: 5, maxWidth: "none" },
+            mobile: { fontSize: 12, letterSpacing: 3.5 },
+            anim: { entrance: "fade-up", duration: 800 },
+          },
+          {
+            ...headingBlock("Pink Friday"),
+            name: "Titre Pink Friday",
+            props: { text: [{ t: "♡ Pink Friday ♡" }], level: 2 },
+            style: { fontFamily: "Gilda Display", fontSize: 72, fontWeight: 400, lineHeight: 1.05, letterSpacing: 2, ...caps },
+            mobile: { fontSize: 40, letterSpacing: 1 },
+            anim: { entrance: "fade-up", duration: 800, delay: 100 },
+          },
+          {
+            ...headingBlock("50% OFF"),
+            name: "Réduction",
+            props: { text: "50% OFF", level: 3 },
+            style: { fontFamily: "theme:sans", fontSize: 64, fontWeight: 700, lineHeight: 1, letterSpacing: 1, color: "var(--glam-accent)", textAlign: "center" },
+            mobile: { fontSize: 46 },
+            anim: { entrance: "zoom-in", duration: 700, delay: 200 },
+          },
+          {
+            ...textBlock("All 100% authentic products"),
+            name: "Texte authentique",
+            style: { ...caps, fontSize: 17, fontWeight: 600, letterSpacing: 2.5, maxWidth: "none" },
+            mobile: { fontSize: 13, letterSpacing: 1.5 },
+          },
+          {
+            ...textBlock("Be ready girls! · While stocks last"),
+            name: "Petit texte",
+            style: { ...caps, fontSize: 14, fontWeight: 400, letterSpacing: 2, maxWidth: "none", margin: { bottom: 14 } },
+            mobile: { fontSize: 12, letterSpacing: 1.2, margin: { bottom: 10 } },
+          },
+          {
+            ...buttonBlock("Shop the sale"),
+            name: "Bouton",
+            props: { label: "Shop the sale", icon: "arrow-right", iconPosition: "right", iconSize: 18, variant: "solid", hoverBg: "#333333" },
+            link: { type: "products" },
+            style: {
+              background: { type: "color", color: "#141414" },
+              color: "#ffffff",
+              fontSize: 15,
+              fontWeight: 500,
+              letterSpacing: 1.5,
+              transform: "uppercase",
+              radius: 0,
+              padding: { top: 13, bottom: 13, left: 36, right: 36 },
+            },
+            mobile: { fontSize: 13, padding: { top: 12, bottom: 12, left: 26, right: 26 } },
+          },
+        ],
+      },
+      {
+        ...productsBlock("sale"),
+        name: "Produits en promo",
+        props: { source: "sale", category: "", limit: 8, fill: false, columnsDesktop: 4, columnsMobile: 2, gap: 24, showCount: false },
+        style: { width: "100%", margin: { top: 28 }, padding: { left: 30, right: 30 } },
+        mobile: { margin: { top: 20 }, padding: { left: 14, right: 14 } },
+      },
+    ],
+    {
+      props: { contentWidth: 1280 },
+      style: { padding: { top: 0, right: 0, bottom: 40, left: 0 }, direction: "column", alignItems: "center", gap: 0 },
+      mobile: { padding: { top: 0, right: 0, bottom: 28, left: 0 } },
+    }
+  );
+}
+
 export const SECTIONS: Preset[] = [
+  {
+    key: "pink-friday",
+    label: "Promo Pink Friday",
+    description: "Bannière rose « 50% OFF » + les produits en promo",
+    icon: "sparkles",
+    make: () => fresh(pinkFridaySection()),
+  },
   {
     key: "empty",
     label: "Section vide",

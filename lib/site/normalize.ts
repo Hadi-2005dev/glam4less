@@ -61,6 +61,7 @@ export function normalizeContent(raw: unknown): SiteContent {
 
   const header = merge<HeaderConfig>(d.header, raw.header);
   if (!Array.isArray(header.nav)) header.nav = d.header.nav;
+  header.topbar.more = Array.isArray(header.topbar.more) ? header.topbar.more.filter((m): m is string => typeof m === "string") : [];
   if (!Array.isArray(header.drawer.links)) header.drawer.links = d.header.drawer.links;
 
   const settings = merge(d.settings, raw.settings);

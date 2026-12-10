@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
@@ -48,6 +48,17 @@ export function TopBar() {
   const { content, tokens, editing } = useSite();
   const tb = content.header.topbar;
   const revision = useRevision("header:topbar");
+  const extra = (tb.more ?? []).filter((m) => m.trim());
+  const count = 1 + extra.length;
+  const [index, setIndex] = useState(0);
+
+  // Several messages: show them one after the other (not while editing the page).
+  useEffect(() => {
+    if (count < 2 || editing || tb.marquee) return;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % count), 4500);
+    return () => clearInterval(timer);
+  }, [count, editing, tb.marquee]);
+
   if (!tb.show) return null;
 
   const style = {
@@ -57,24 +68,26 @@ export function TopBar() {
     "--tb-mfs": `${tb.mobileFontSize}px`,
   } as CSSProperties;
 
-  const text = (
+  const heart = tb.showHeart && (
     <>
-      <RichTextView text={tb.text} tokens={tokens} />
-      {tb.showHeart && (
-        <>
-          {" "}
-          <Heart size={12} className="inline -mt-0.5" strokeWidth={2} />
-        </>
-      )}
+      {" "}
+      <Heart size={12} className="inline -mt-0.5" strokeWidth={2} />
+    </>
+  );
+  const message = (i: number) => (
+    <>
+      <RichTextView text={i === 0 ? tb.text : extra[i - 1]} tokens={tokens} />
+      {heart}
     </>
   );
 
   if (tb.marquee) {
+    const items = Array.from({ length: count < 3 ? 3 : count }, (_, i) => i % count);
     const copy = (hidden: boolean) => (
       <span className="g4l-marquee-copy" aria-hidden={hidden || undefined}>
-        {[0, 1, 2].map((i) => (
+        {items.map((m, i) => (
           <span key={i} className="g4l-marquee-item">
-            {text}
+            {message(m)}
           </span>
         ))}
       </span>
@@ -89,18 +102,20 @@ export function TopBar() {
     );
   }
 
+  const current = editing ? 0 : index % count;
   return (
     <div className="g4l-topbar font-medium text-center py-1.5 md:py-2 tracking-wide" style={style} {...target("topbar", "Bandeau du haut")}>
       <SmartLink link={tb.link} fallback="span" style={{ color: "inherit" }}>
-        <span key={`${revision}-${hashKey(tb.text)}`} data-edit-text={editing ? "1" : undefined} data-edit-rich="1">
-          <RichTextView text={tb.text} tokens={tokens} />
-        </span>
-        {tb.showHeart && (
-          <>
-            {" "}
-            <Heart size={12} className="inline -mt-0.5" strokeWidth={2} />
-          </>
+        {current === 0 ? (
+          <span key={`${revision}-${hashKey(tb.text)}`} data-edit-text={editing ? "1" : undefined} data-edit-rich="1" className={count > 1 ? "g4l-tb-msg" : undefined}>
+            <RichTextView text={tb.text} tokens={tokens} />
+          </span>
+        ) : (
+          <span key={`more-${current}`} className="g4l-tb-msg">
+            <RichTextView text={extra[current - 1]} tokens={tokens} />
+          </span>
         )}
+        {heart}
       </SmartLink>
     </div>
   );
