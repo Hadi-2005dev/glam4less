@@ -42,6 +42,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     // One official address (without www) so Google does not list the shop twice.
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com"),
+    // home page address; every other page below sets its own
+    alternates: { canonical: "/" },
     title: settings.seoTitle || settings.siteName,
     description: settings.seoDescription || undefined,
   };

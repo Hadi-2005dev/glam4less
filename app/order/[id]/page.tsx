@@ -8,7 +8,7 @@ import { SimpleHeader } from "../../components/SiteHeader";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { texts, settings } = await getPublishedContent();
-  return { title: `${texts["order.pageTitle"]} — ${settings.siteName}` };
+  return { title: `${texts["order.pageTitle"]} — ${settings.siteName}`, robots: { index: false }, alternates: { canonical: null } };
 }
 
 type OrderItem = {

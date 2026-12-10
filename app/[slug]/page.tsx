@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const content = await getPublishedContent();
   const page = content.pages[slug];
   if (!page) return { title: content.settings.siteName };
-  return { title: page.title || content.settings.siteName, description: page.description || undefined };
+  return { title: page.title || content.settings.siteName, description: page.description || undefined, alternates: { canonical: `/${slug}` } };
 }
 
 /** Pages created in the visual editor (e.g. /promo). */
