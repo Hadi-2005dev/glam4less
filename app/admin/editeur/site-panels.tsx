@@ -977,10 +977,55 @@ export function SettingsPanel() {
         </Field>
       </Group>
       <Group title="Livraison">
-        <Field label="Prix de la livraison">
+        <Field label="Prix de la livraison à Beirut">
           <NumberInput value={s.deliveryFee} onChange={(v) => set.settings({ deliveryFee: v ?? 0 }, "s:fee")} min={0} max={1000} step={0.5} unit={s.currency} />
         </Field>
-        <Field label="Livraison gratuite à partir de" hint="0 = la livraison n'est jamais gratuite">
+        <Field
+          label="Autres zones de livraison"
+          hint="La cliente choisit sa zone en commandant. Prix vide = « confirmé sur WhatsApp » (le prix n'est pas compté dans le total)."
+        >
+          <div className="space-y-2">
+            {s.deliveryZones.map((z, i) => (
+              <div key={i} className="flex items-center gap-1.5">
+                <div className="flex-1 min-w-0">
+                  <TextInput
+                    value={z.name}
+                    onChange={(v) => set.settings({ deliveryZones: s.deliveryZones.map((x, j) => (j === i ? { ...x, name: v } : x)) }, `s:zone:${i}:name`)}
+                    placeholder="Nom de la zone"
+                  />
+                </div>
+                <div className="w-28 shrink-0">
+                  <NumberInput
+                    value={z.fee ?? undefined}
+                    onChange={(v) => set.settings({ deliveryZones: s.deliveryZones.map((x, j) => (j === i ? { ...x, fee: v ?? null } : x)) }, `s:zone:${i}:fee`)}
+                    min={0}
+                    max={1000}
+                    step={0.5}
+                    unit={s.currency}
+                    slider={false}
+                    placeholder="?"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => set.settings({ deliveryZones: s.deliveryZones.filter((_, j) => j !== i) })}
+                  className="shrink-0 h-9 w-9 rounded-lg text-red-600 hover:bg-red-50 text-lg leading-none"
+                  aria-label={`Supprimer la zone ${z.name}`}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => set.settings({ deliveryZones: [...s.deliveryZones, { name: "", fee: null }] })}
+              className="w-full h-9 rounded-lg border border-dashed border-gray-300 text-xs font-medium text-gray-600 hover:bg-gray-50"
+            >
+              + Ajouter une zone
+            </button>
+          </div>
+        </Field>
+        <Field label="Livraison gratuite à partir de" hint="Valable dans toutes les zones. 0 = la livraison n'est jamais gratuite.">
           <NumberInput value={s.freeDeliveryThreshold} onChange={(v) => set.settings({ freeDeliveryThreshold: v ?? 0 }, "s:threshold")} min={0} max={10000} step={1} unit={s.currency} />
         </Field>
       </Group>

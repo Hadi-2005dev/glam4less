@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import {
   type CartItem,
-  getDeliveryFee,
+  deliveryFeeFor,
+  deliveryZones,
   isValidLebanesePhone,
   placeholderBgFor,
   cartItemKey,
@@ -29,18 +30,46 @@ import { WhatsAppIcon } from "./Footer";
 import { useSite } from "./site/SiteProvider";
 import { T } from "./site/T";
 
-export type OrderForm = { name: string; phone: string; address: string; notes: string };
+export type OrderForm = { name: string; phone: string; address: string; notes: string; area: string };
 
 /** Delivery fee rules from the site settings. */
 export function useDelivery() {
   const { content, price } = useSite();
-  const { deliveryFee, freeDeliveryThreshold } = content.settings;
+  const { freeDeliveryThreshold } = content.settings;
+  const zones = deliveryZones(content.settings);
   return {
-    fee: (subtotal: number) => getDeliveryFee(subtotal, deliveryFee, freeDeliveryThreshold),
+    /** 0 = free, number = price, null = confirmed on WhatsApp, undefined = no area chosen yet */
+    fee: (subtotal: number, area?: string) => deliveryFeeFor(subtotal, zones, area, freeDeliveryThreshold),
+    zones,
     threshold: freeDeliveryThreshold,
-    deliveryFee,
     price,
   };
+}
+
+/** "Delivery" and "Total" lines of the cart, checkout and confirmation summaries. */
+function DeliveryTotal({ subtotal, area, totalClass = "" }: { subtotal: number; area?: string; totalClass?: string }) {
+  const { fee, price } = useDelivery();
+  const f = fee(subtotal, area);
+  return (
+    <>
+      <div className="flex justify-between gap-3 text-sm">
+        <span className="text-muted-foreground"><T k="cart.delivery" /></span>
+        {f === 0 ? (
+          <span className="text-green-600 font-semibold"><T k="cart.free" /></span>
+        ) : typeof f === "number" ? (
+          <span className="font-medium">{price(f)}</span>
+        ) : (
+          <span className="text-muted-foreground text-right">{f === null ? <T k="cart.deliveryTbc" /> : <T k="cart.deliveryLater" />}</span>
+        )}
+      </div>
+      <div className="flex justify-between font-bold border-t border-border pt-2 mt-2">
+        <span><T k="cart.total" /></span>
+        <span className={`text-primary ${totalClass}`}>
+          {typeof f === "number" ? price(subtotal + f) : <T k="cart.plusDelivery" vars={{ amount: price(subtotal) }} />}
+        </span>
+      </div>
+    </>
+  );
 }
 
 function CartContent({
@@ -58,7 +87,7 @@ function CartContent({
   onContinue: () => void;
   totalPrice: number;
 }) {
-  const { fee, threshold, deliveryFee, price } = useDelivery();
+  const { threshold, price } = useDelivery();
   if (cart.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
@@ -151,18 +180,7 @@ function CartContent({
             <span className="text-muted-foreground"><T k="cart.subtotal" /></span>
             <span className="font-medium">{price(totalPrice)}</span>
           </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground"><T k="cart.delivery" /></span>
-            {fee(totalPrice) === 0 ? (
-              <span className="text-green-600 font-semibold"><T k="cart.free" /></span>
-            ) : (
-              <span className="font-medium">{price(deliveryFee)}</span>
-            )}
-          </div>
-          <div className="flex justify-between font-bold text-base border-t border-border pt-2 mt-2">
-            <span><T k="cart.total" /></span>
-            <span className="text-primary">{price(totalPrice + fee(totalPrice))}</span>
-          </div>
+          <DeliveryTotal subtotal={totalPrice} />
         </div>
         <button
           onClick={onCheckout}
@@ -298,9 +316,10 @@ export function CheckoutPage({
   onBack: () => void;
 }) {
   const { t } = useSite();
-  const { fee, deliveryFee, price } = useDelivery();
+  const { fee, zones, price } = useDelivery();
   const phoneValid = isValidLebanesePhone(orderForm.phone);
-  const isValid = orderForm.name.trim() && phoneValid && orderForm.address.trim();
+  const isValid = orderForm.name.trim() && phoneValid && orderForm.area && orderForm.address.trim();
+  const areaFeeTbc = !!orderForm.area && fee(totalPrice, orderForm.area) === null;
 
   const update = (field: string, value: string) =>
     setOrderForm((prev) => ({ ...prev, [field]: value }));
@@ -377,6 +396,40 @@ export function CheckoutPage({
               {orderForm.phone.trim() !== "" && !phoneValid && (
                 <p className="text-xs text-destructive mt-1.5">
                   <T k="checkout.phoneError" />
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="g4l-area" className="block text-sm font-semibold text-foreground mb-1.5">
+                <T k="checkout.area" />
+              </label>
+              <div className="relative">
+                <MapPin size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                <select
+                  id="g4l-area"
+                  name="area"
+                  value={orderForm.area}
+                  onChange={(e) => update("area", e.target.value)}
+                  className={`w-full pl-10 pr-10 py-3.5 bg-secondary rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/30 appearance-none ${
+                    orderForm.area ? "text-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  <option value="" disabled>
+                    {t("checkout.areaPlaceholder")}
+                  </option>
+                  {zones.map((z) => (
+                    <option key={z.name} value={z.name}>
+                      {z.name}
+                      {typeof z.fee === "number" ? ` — ${z.fee === 0 ? t("cart.free") : price(z.fee)}` : ""}
+                    </option>
+                  ))}
+                </select>
+                <ChevronLeft size={16} className="absolute right-4 top-1/2 -translate-y-1/2 -rotate-90 text-muted-foreground pointer-events-none" />
+              </div>
+              {areaFeeTbc && (
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  <T k="checkout.areaTbc" />
                 </p>
               )}
             </div>
@@ -504,18 +557,7 @@ export function CheckoutPage({
                 <span className="text-muted-foreground"><T k="cart.subtotal" /></span>
                 <span className="font-medium">{price(totalPrice)}</span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground"><T k="cart.delivery" /></span>
-                {fee(totalPrice) === 0 ? (
-                  <span className="text-green-600 font-semibold"><T k="cart.free" /></span>
-                ) : (
-                  <span className="font-medium">{price(deliveryFee)}</span>
-                )}
-              </div>
-              <div className="flex justify-between font-bold pt-2 border-t border-border mt-1">
-                <span><T k="cart.total" /></span>
-                <span className="text-primary text-lg">{price(totalPrice + fee(totalPrice))}</span>
-              </div>
+              <DeliveryTotal subtotal={totalPrice} area={orderForm.area} totalClass="text-lg" />
             </div>
           </div>
 
@@ -557,7 +599,7 @@ export function ConfirmationPage({
   onContinueShopping: () => void;
 }) {
   const { t } = useSite();
-  const { fee, deliveryFee, price } = useDelivery();
+  const { price } = useDelivery();
   const firstName = orderForm.name.split(" ")[0] || t("confirm.there");
 
   return (
@@ -631,18 +673,7 @@ export function ConfirmationPage({
             })}
           </div>
           <div className="px-5 py-4 border-t border-border space-y-1.5">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground"><T k="cart.delivery" /></span>
-              {fee(totalPrice) === 0 ? (
-                <span className="text-green-600 font-semibold"><T k="cart.free" /></span>
-              ) : (
-                <span className="font-medium">{price(deliveryFee)}</span>
-              )}
-            </div>
-            <div className="flex justify-between font-bold pt-2 border-t border-border mt-1">
-              <span><T k="cart.total" /></span>
-              <span className="text-primary">{price(totalPrice + fee(totalPrice))}</span>
-            </div>
+            <DeliveryTotal subtotal={totalPrice} area={orderForm.area} />
             <div className="flex items-center gap-1.5 mt-2">
               <Clock size={13} className="text-muted-foreground" />
               <p className="text-xs text-muted-foreground">
@@ -651,7 +682,7 @@ export function ConfirmationPage({
             </div>
             <div className="flex items-start gap-1.5">
               <MapPin size={13} className="text-muted-foreground mt-0.5 shrink-0" />
-              <p className="text-xs text-muted-foreground">{orderForm.address}</p>
+              <p className="text-xs text-muted-foreground">{orderForm.area ? `${orderForm.area} — ${orderForm.address}` : orderForm.address}</p>
             </div>
           </div>
         </div>

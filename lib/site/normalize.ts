@@ -65,6 +65,11 @@ export function normalizeContent(raw: unknown): SiteContent {
   if (!Array.isArray(header.drawer.links)) header.drawer.links = d.header.drawer.links;
 
   const settings = merge(d.settings, raw.settings);
+  settings.deliveryZones = Array.isArray(settings.deliveryZones)
+    ? settings.deliveryZones
+        .filter((z) => isObj(z) && typeof z.name === "string")
+        .map((z) => ({ name: z.name, fee: typeof z.fee === "number" && z.fee >= 0 ? z.fee : null }))
+    : d.settings.deliveryZones;
   if (!Array.isArray(settings.categories) || settings.categories.length === 0) {
     settings.categories = d.settings.categories;
   }

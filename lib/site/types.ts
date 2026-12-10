@@ -329,6 +329,8 @@ export type Settings = {
   phone: string;
   deliveryFee: number;
   freeDeliveryThreshold: number;
+  /** Delivery areas besides Beirut (Beirut uses deliveryFee). fee null = "to be confirmed on WhatsApp". */
+  deliveryZones: { name: string; fee: number | null }[];
   currency: string;
   categories: string[];
   seoTitle: string;

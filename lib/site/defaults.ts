@@ -69,6 +69,12 @@ export const DEFAULT_SETTINGS: Settings = {
   phone: "",
   deliveryFee: 3,
   freeDeliveryThreshold: 25,
+  deliveryZones: [
+    { name: "Mount Lebanon", fee: null },
+    { name: "North Lebanon", fee: null },
+    { name: "South Lebanon", fee: null },
+    { name: "Bekaa", fee: null },
+  ],
   currency: "$",
   categories: ["Lips", "Eyes", "Face", "Skincare", "Sets", "Body Mist", "Perfumes", "Body Care"],
   seoTitle: "Glam4Less",

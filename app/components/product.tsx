@@ -51,6 +51,26 @@ export function getDeliveryFee(subtotal: number, fee = DELIVERY_FEE, threshold =
   return threshold > 0 && subtotal >= threshold ? 0 : fee;
 }
 
+export const BEIRUT = "Beirut";
+export type DeliveryZone = { name: string; fee: number | null };
+
+/** Delivery areas offered at checkout: Beirut (fixed price) first, then the other areas. */
+export function deliveryZones(settings: { deliveryFee: number; deliveryZones?: DeliveryZone[] }): DeliveryZone[] {
+  return [{ name: BEIRUT, fee: settings.deliveryFee }, ...(settings.deliveryZones ?? []).filter((z) => z.name.trim())];
+}
+
+/**
+ * Delivery fee for an order: 0 when free (above the threshold, any area),
+ * the area's price, null when the price is confirmed on WhatsApp, undefined
+ * when no area has been chosen yet.
+ */
+export function deliveryFeeFor(subtotal: number, zones: DeliveryZone[], area: string | undefined, threshold: number): number | null | undefined {
+  if (threshold > 0 && subtotal >= threshold) return 0;
+  if (!area) return undefined;
+  const zone = zones.find((z) => z.name === area);
+  return zone ? zone.fee : null;
+}
+
 const VALID_LB_MOBILE_PREFIXES = ["03", "70", "71", "76", "78", "79", "81"];
 
 export function isValidLebanesePhone(phone: string) {
@@ -117,10 +137,10 @@ export function getCartItemImage(item: CartItem) {
 
 export function buildWhatsAppMessage(
   cart: CartItem[],
-  orderForm: { name: string; phone: string; address: string; notes: string },
+  orderForm: { name: string; phone: string; address: string; notes: string; area?: string },
   subtotal: number,
   trackingUrl?: string,
-  delivery: { fee?: number; threshold?: number; currency?: string } = {}
+  delivery: { fee: number | null; currency?: string } = { fee: null }
 ) {
   const cur = delivery.currency || "$";
   const lines = cart.map(
@@ -130,7 +150,7 @@ export function buildWhatsAppMessage(
       ).toFixed(2)}`
   );
 
-  const deliveryFee = getDeliveryFee(subtotal, delivery.fee, delivery.threshold);
+  const deliveryFee = delivery.fee;
 
   return [
     `New order from ${orderForm.name}`,
@@ -138,10 +158,13 @@ export function buildWhatsAppMessage(
     ...lines,
     "",
     `Subtotal: ${cur}${subtotal.toFixed(2)}`,
-    `Delivery: ${deliveryFee === 0 ? "Free" : `${cur}${deliveryFee.toFixed(2)}`}`,
-    `Total: ${cur}${(subtotal + deliveryFee).toFixed(2)}`,
+    `Delivery: ${deliveryFee === 0 ? "Free" : deliveryFee === null ? "To be confirmed" : `${cur}${deliveryFee.toFixed(2)}`}`,
+    deliveryFee === null
+      ? `Total: ${cur}${subtotal.toFixed(2)} + delivery`
+      : `Total: ${cur}${(subtotal + deliveryFee).toFixed(2)}`,
     "",
     `Phone: ${orderForm.phone}`,
+    orderForm.area ? `Area: ${orderForm.area}` : null,
     `Address: ${orderForm.address}`,
     orderForm.notes ? `Notes: ${orderForm.notes}` : null,
     trackingUrl ? "" : null,

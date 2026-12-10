@@ -19,7 +19,7 @@ import { useSite } from "./components/site/SiteProvider";
 import { T } from "./components/site/T";
 import { rememberOrder } from "./components/MyOrders";
 import { useCart } from "./context/CartContext";
-import { type Product, type CartItem, getDeliveryFee, buildWhatsAppMessage } from "./components/product";
+import { type Product, type CartItem, buildWhatsAppMessage, deliveryFeeFor, deliveryZones } from "./components/product";
 
 const supabase = createClient();
 
@@ -105,6 +105,7 @@ function AppContent() {
     phone: "",
     address: "",
     notes: "",
+    area: "",
   });
   const [confirmedCart, setConfirmedCart] = useState<CartItem[]>([]);
   const [confirmedTotal, setConfirmedTotal] = useState(0);
@@ -164,11 +165,9 @@ function AppContent() {
 
   const handlePlaceOrder = () => {
     const waNumber = whatsappNumber(settings);
-    const delivery = {
-      fee: settings.deliveryFee,
-      threshold: settings.freeDeliveryThreshold,
-      currency: settings.currency,
-    };
+    // null = price confirmed on WhatsApp (areas outside Beirut without a set price)
+    const fee = deliveryFeeFor(totalPrice, deliveryZones(settings), orderForm.area, settings.freeDeliveryThreshold) ?? null;
+    const delivery = { fee, currency: settings.currency };
     // Generated up front (rather than read back after the insert) so it can
     // be included in the WhatsApp message, which must be opened synchronously
     // below — before any await — so mobile browsers don't block the popup.
@@ -185,7 +184,7 @@ function AppContent() {
     setCartOpen(false);
     setPage("confirmation");
 
-    const orderTotal = totalPrice + getDeliveryFee(totalPrice, delivery.fee, delivery.threshold);
+    const orderTotal = totalPrice + (fee ?? 0);
     const itemCount = cart.reduce((n, item) => n + item.quantity, 0);
     supabase
       .from("orders")
@@ -193,7 +192,7 @@ function AppContent() {
         id: orderId,
         customer_name: orderForm.name,
         customer_phone: orderForm.phone,
-        address: orderForm.address,
+        address: orderForm.area ? `${orderForm.area} — ${orderForm.address}` : orderForm.address,
         notes: orderForm.notes || null,
         items: cart.map(({ product, quantity, variantName }) => ({
           id: product.id,

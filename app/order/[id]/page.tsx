@@ -51,6 +51,10 @@ export default async function OrderStatusPage({
   const tx = (key: string, vars?: Record<string, string | number>) => fillText(content.texts[key] ?? key, vars);
   const subtotal = order?.items.reduce((s, i) => s + i.price * i.quantity, 0) ?? 0;
   const deliveryFee = order ? order.total - subtotal : 0;
+  // No fee saved although the order is under the free-delivery amount: the
+  // price for that area is confirmed on WhatsApp.
+  const threshold = content.settings.freeDeliveryThreshold;
+  const deliveryTbc = deliveryFee <= 0 && threshold > 0 && subtotal < threshold;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -134,7 +138,9 @@ export default async function OrderStatusPage({
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{tx("cart.delivery")}</span>
-                    {deliveryFee <= 0 ? (
+                    {deliveryTbc ? (
+                      <span className="text-muted-foreground text-right">{tx("cart.deliveryTbc")}</span>
+                    ) : deliveryFee <= 0 ? (
                       <span className="text-green-600 font-semibold">{tx("cart.free")}</span>
                     ) : (
                       <span className="font-medium">
@@ -146,8 +152,7 @@ export default async function OrderStatusPage({
                   <div className="flex justify-between font-bold pt-2 border-t border-border mt-1">
                     <span>{tx("cart.total")}</span>
                     <span className="text-primary">
-                      {cur}
-                      {order.total.toFixed(2)}
+                      {deliveryTbc ? tx("cart.plusDelivery", { amount: `${cur}${order.total.toFixed(2)}` }) : `${cur}${order.total.toFixed(2)}`}
                     </span>
                   </div>
                 </div>
