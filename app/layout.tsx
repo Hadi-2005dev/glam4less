@@ -40,6 +40,8 @@ const gildaDisplay = Gilda_Display({
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getPublishedContent();
   return {
+    // One official address (without www) so Google does not list the shop twice.
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com"),
     title: settings.seoTitle || settings.siteName,
     description: settings.seoDescription || undefined,
   };
