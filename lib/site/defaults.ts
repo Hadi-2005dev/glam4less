@@ -70,10 +70,10 @@ export const DEFAULT_SETTINGS: Settings = {
   deliveryFee: 3,
   freeDeliveryThreshold: 25,
   deliveryZones: [
-    { name: "Mount Lebanon", fee: null },
-    { name: "North Lebanon", fee: null },
-    { name: "South Lebanon", fee: null },
-    { name: "Bekaa", fee: null },
+    { name: "Mount Lebanon", fee: 4 },
+    { name: "North Lebanon", fee: 4 },
+    { name: "South Lebanon", fee: 4 },
+    { name: "Bekaa", fee: 4 },
   ],
   currency: "$",
   intro: {

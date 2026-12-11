@@ -52,8 +52,11 @@ export default async function ProductPage({
   const variants = product.variants ?? [];
   const inStock = product.stock > 0 || variants.some((v) => v.stock > 0);
   const images = [product.image_url, ...variants.map((v) => v.image_url)].filter((u): u is string => !!u);
-  // Same delivery promises as the Shipping & Returns page (fee and threshold come from the editor).
-  const fee = Number(settings.deliveryFee) || 0;
+  // Delivery prices from the shop settings: Beirut ($3) and the other areas ($4).
+  // Google gets the highest one so the price it shows is never below what the customer pays.
+  const zoneFees = [settings.deliveryFee, ...(settings.deliveryZones ?? []).filter((z) => z.name.trim()).map((z) => z.fee)]
+    .filter((f): f is number => typeof f === "number" && f >= 0);
+  const fee = zoneFees.length ? Math.max(...zoneFees) : Number(settings.deliveryFee) || 0;
   const freeFrom = Number(settings.freeDeliveryThreshold) || 0;
   const shippingFee = freeFrom > 0 && product.price >= freeFrom ? 0 : fee;
 
