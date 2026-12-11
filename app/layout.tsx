@@ -47,6 +47,8 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     title: settings.seoTitle || settings.siteName,
     description: settings.seoDescription || undefined,
+    // Proves to Google Merchant Center that the shop owns this site. Keep it.
+    verification: { google: "BQgFEzElU3y0eTmqCvGu1H6aPudsdxjHK0oRYDjkF54" },
   };
 }
 
