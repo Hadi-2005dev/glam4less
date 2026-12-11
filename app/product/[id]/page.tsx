@@ -43,55 +43,26 @@ export default async function ProductPage({
   params: Promise<Params>;
 }) {
   const { id } = await params;
-  const [product, content] = await Promise.all([getProduct(id), getPublishedContent()]);
+  const product = await getProduct(id);
 
   if (!product) notFound();
-
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com";
-  const settings = content.settings;
-  const variants = product.variants ?? [];
-  const inStock = product.stock > 0 || variants.some((v) => v.stock > 0);
-  const images = [product.image_url, ...variants.map((v) => v.image_url)].filter((u): u is string => !!u);
-  // Same delivery promises as the Shipping & Returns page (fee and threshold come from the editor).
-  const fee = Number(settings.deliveryFee) || 0;
-  const freeFrom = Number(settings.freeDeliveryThreshold) || 0;
-  const shippingFee = freeFrom > 0 && product.price >= freeFrom ? 0 : fee;
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: product.description || product.title,
-    image: images.length ? images : undefined,
-    sku: product.id,
-    url: `${baseUrl}/product/${product.id}`,
+    description: product.description,
+    image: product.image_url,
     category: product.category,
     offers: {
       "@type": "Offer",
-      url: `${baseUrl}/product/${product.id}`,
       price: product.price,
       priceCurrency: "USD",
-      itemCondition: "https://schema.org/NewCondition",
-      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      seller: { "@type": "Organization", name: settings.siteName },
-      shippingDetails: {
-        "@type": "OfferShippingDetails",
-        shippingRate: { "@type": "MonetaryAmount", value: shippingFee, currency: "USD" },
-        shippingDestination: { "@type": "DefinedRegion", addressCountry: "LB" },
-        deliveryTime: {
-          "@type": "ShippingDeliveryTime",
-          handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
-          transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
-        },
-      },
-      // Opened beauty products can't be returned (damaged / wrong items are replaced, see Shipping & Returns).
-      hasMerchantReturnPolicy: {
-        "@type": "MerchantReturnPolicy",
-        applicableCountry: "LB",
-        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
-      },
+      availability:
+        product.stock > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
     },
-    // Only real reviews may be shown to Google, so nothing is sent while there are none.
     ...(product.reviews_count > 0
       ? {
           aggregateRating: {
