@@ -319,11 +319,16 @@ export function ProductDetail({
             {product.title}
           </h1>
 
-          <div className="flex items-center gap-2 mb-4">
-            <StarRating rating={product.rating} size={14} />
-            <span className="text-sm font-semibold text-foreground">{product.rating}</span>
-            <span className="text-sm text-muted-foreground"><T k="product.reviews" vars={{ n: product.reviews_count }} /></span>
-          </div>
+          {/* same switch as the product cards ("Afficher les étoiles" in the editor) */}
+          {content.settings.productCard.showRating ? (
+            <div className="flex items-center gap-2 mb-4">
+              <StarRating rating={product.rating} size={14} />
+              <span className="text-sm font-semibold text-foreground">{product.rating}</span>
+              <span className="text-sm text-muted-foreground"><T k="product.reviews" vars={{ n: product.reviews_count }} /></span>
+            </div>
+          ) : (
+            <div className="mb-1" />
+          )}
 
           <div className="flex items-baseline gap-2 mb-5">
             <span className="text-3xl font-bold text-primary">{price(product.price)}</span>

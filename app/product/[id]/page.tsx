@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "../../components/product";
 import { getPublishedContent } from "@/lib/site/server";
+import { brandFromTitle } from "@/lib/brands";
 import ProductDetailClient from "./ProductDetailClient";
 
 type Params = { id: string };
@@ -43,9 +44,44 @@ export default async function ProductPage({
   params: Promise<Params>;
 }) {
   const { id } = await params;
-  const product = await getProduct(id);
+  const [product, content] = await Promise.all([getProduct(id), getPublishedContent()]);
 
   if (!product) notFound();
+
+  const { deliveryFee, freeDeliveryThreshold, deliveryZones } = content.settings;
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com";
+  const brand = brandFromTitle(product.title);
+  const inStock = product.stock > 0 || (product.variants ?? []).some((v) => v.stock > 0);
+  // Delivery prices from the editor: Beirut, and the rest of Lebanon (the highest price of the
+  // other areas). Free from the threshold everywhere; 2 to 4 days, as told at checkout.
+  const outsideFees = deliveryZones.map((z) => z.fee).filter((f): f is number => typeof f === "number");
+  const outsideFee = outsideFees.length ? Math.max(...outsideFees) : deliveryFee;
+  const free = freeDeliveryThreshold > 0 && product.price >= freeDeliveryThreshold;
+  const shipping = (regions: string[], fee: number) => ({
+    "@type": "OfferShippingDetails",
+    shippingDestination: { "@type": "DefinedRegion", addressCountry: "LB", addressRegion: regions },
+    shippingRate: { "@type": "MonetaryAmount", value: free ? 0 : fee, currency: "USD" },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+      transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
+    },
+  });
+  // Lebanon's governorates (ISO 3166-2:LB): Beirut, then all the others
+  const shippingDetails = [
+    shipping(["LB-BA"], deliveryFee),
+    shipping(["LB-JL", "LB-AS", "LB-AK", "LB-JA", "LB-NA", "LB-BI", "LB-BH"], outsideFee),
+  ];
+  // As written on the Shipping & Returns page: opened products cannot be returned; a damaged,
+  // wrong or faulty order is replaced or refunded when reported within 24 hours of delivery.
+  const returnPolicy = {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: "LB",
+    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+    merchantReturnDays: 1,
+    returnFees: "https://schema.org/FreeReturn",
+    merchantReturnLink: `${site}/shipping`,
+  };
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -54,31 +90,25 @@ export default async function ProductPage({
     description: product.description,
     image: product.image_url,
     category: product.category,
+    ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     offers: {
       "@type": "Offer",
+      url: `${site}/product/${id}`,
       price: product.price,
       priceCurrency: "USD",
-      availability:
-        product.stock > 0
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      shippingDetails,
+      hasMerchantReturnPolicy: returnPolicy,
     },
-    ...(product.reviews_count > 0
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: product.rating,
-            reviewCount: product.reviews_count,
-          },
-        }
-      : {}),
+    // No rating is sent: the stars are decoration, not real customer reviews, and Google
+    // penalises ratings that do not come from real reviews.
   };
 
   return (
     <>
       <script
         type="application/ld+json"
-        // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <ProductDetailClient product={product} />
