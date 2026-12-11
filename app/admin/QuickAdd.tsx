@@ -5,7 +5,7 @@ import { Camera, ImagePlus, Loader2, Trash2, Check } from "lucide-react";
 import { Chip, Sheet, Stepper } from "./ui";
 import { nameFromFile, rowId, supabase, uploadProductPhoto } from "./shared";
 
-type Row = { uid: string; image_url: string; uploading: boolean; failed: boolean; title: string; price: string; stock: number; category: string };
+type Row = { uid: string; image_url: string; uploading: boolean; failed: boolean; title: string; price: string; was: string; stock: number; category: string };
 
 /** Several photos at once: each photo becomes a product, only name and price to type. */
 export function QuickAdd({
@@ -30,6 +30,11 @@ export function QuickAdd({
 
   const setRow = (uid: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.uid === uid ? { ...r, ...patch } : r)));
   const priceOf = (r: Row) => parseFloat(r.price.replace(",", "."));
+  // old price before the promo: kept only when it is higher than the price
+  const wasOf = (r: Row) => {
+    const was = parseFloat(r.was.replace(",", "."));
+    return was > priceOf(r) ? was : null;
+  };
   const incomplete = rows.filter((r) => !r.title.trim() || !(priceOf(r) > 0) || !r.image_url);
   const uploading = rows.some((r) => r.uploading);
 
@@ -44,6 +49,7 @@ export function QuickAdd({
       failed: false,
       title: nameFromFile(f.name),
       price: "",
+      was: "",
       stock: 1,
       category,
     }));
@@ -77,7 +83,7 @@ export function QuickAdd({
       title: r.title.trim(),
       description: "",
       price: priceOf(r),
-      original_price: null,
+      original_price: wasOf(r),
       rating: 5,
       reviews_count: 0,
       category: r.category,
@@ -160,7 +166,7 @@ export function QuickAdd({
             <div>
               <p className="font-semibold text-foreground">Add many products at once</p>
               <p className="text-sm text-muted-foreground mt-1">
-                Select several photos from the gallery: <strong>one photo = one product</strong>. Then just type each name and price.
+                Select several photos from the gallery: <strong>one photo = one product</strong>. Then just type each name and price (and the old price if it&apos;s on promo).
               </p>
             </div>
             {pickers}
@@ -193,8 +199,8 @@ export function QuickAdd({
                         autoCapitalize="words"
                         className={`w-full h-11 px-3 bg-background border rounded-lg text-base outline-none focus:border-foreground/40 ${badTitle ? "border-destructive" : "border-border"}`}
                       />
-                      <div className="flex gap-2">
-                        <div className="relative w-28 shrink-0">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="relative">
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
                           <input
                             inputMode="decimal"
@@ -204,19 +210,30 @@ export function QuickAdd({
                             className={`w-full h-11 pl-7 pr-2 bg-background border rounded-lg text-base outline-none focus:border-foreground/40 ${badPrice ? "border-destructive" : "border-border"}`}
                           />
                         </div>
-                        <select
-                          value={r.category}
-                          onChange={(e) => setRow(r.uid, { category: e.target.value })}
-                          className="flex-1 min-w-0 h-11 px-2 bg-background border border-border rounded-lg text-[15px] outline-none"
-                          aria-label="Category"
-                        >
-                          {(categories.includes(r.category) ? categories : [r.category, ...categories]).map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                          <input
+                            inputMode="decimal"
+                            value={r.was}
+                            onChange={(e) => setRow(r.uid, { was: e.target.value.replace(/[^\d.,]/g, "") })}
+                            placeholder="Old price"
+                            aria-label="Old price (promo), optional"
+                            className={`w-full h-11 pl-7 pr-2 bg-background border border-border rounded-lg text-base outline-none focus:border-foreground/40 ${r.was && wasOf(r) !== null ? "line-through text-muted-foreground" : ""}`}
+                          />
+                        </div>
                       </div>
+                      <select
+                        value={r.category}
+                        onChange={(e) => setRow(r.uid, { category: e.target.value })}
+                        className="w-full h-11 px-2 bg-background border border-border rounded-lg text-[15px] outline-none"
+                        aria-label="Category"
+                      >
+                        {(categories.includes(r.category) ? categories : [r.category, ...categories]).map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
                       <div className="flex items-center justify-between">
                         <Stepper size="sm" value={r.stock} onChange={(n) => setRow(r.uid, { stock: n })} label="Stock" />
                         <button
@@ -235,7 +252,7 @@ export function QuickAdd({
             </div>
             {pickers}
             <p className="text-xs text-muted-foreground">
-              To add shades, a description or a promo price, open the product afterwards.
+              « Old price » is optional: fill it only for a promo, it shows crossed out. To add shades or a description, open the product afterwards.
             </p>
           </>
         )}
