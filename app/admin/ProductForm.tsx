@@ -176,9 +176,15 @@ export function ProductForm({ categories, product, template, defaultCategory, on
       is_bestseller: form.is_bestseller,
       variants,
     };
-    const { error: err } = editing
-      ? await supabase.from("products").update(payload).eq("id", product!.id)
-      : await supabase.from("products").insert(payload);
+    const save = (row: Partial<typeof payload>) =>
+      editing ? supabase.from("products").update(row).eq("id", product!.id) : supabase.from("products").insert(row);
+    let { error: err } = await save(payload);
+    // Database without the "brand" column yet (supabase/products-brand.sql not run): save the rest.
+    if (err && /brand/i.test(err.message)) {
+      const { brand: _brand, ...withoutBrand } = payload;
+      void _brand;
+      ({ error: err } = await save(withoutBrand));
+    }
     setSaving(false);
     if (err) return setError(err.message);
 
