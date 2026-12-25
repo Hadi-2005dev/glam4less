@@ -3,12 +3,14 @@
 import { useRef, useState } from "react";
 import { Camera, ImagePlus, Loader2, Plus, Trash2, ChevronDown, Check } from "lucide-react";
 import { Chip, Field, Sheet, Stepper, inputCls } from "./ui";
+import { brandFromTitle } from "@/lib/brands";
 import { nameFromFile, rowId, supabase, uploadProductPhoto, type Product } from "./shared";
 
 type ShadeRow = { uid: string; name: string; image_url: string; stock: number };
 
 type FormState = {
   title: string;
+  brand: string;
   description: string;
   price: string;
   original_price: string;
@@ -25,6 +27,7 @@ type FormState = {
 function emptyForm(category: string): FormState {
   return {
     title: "",
+    brand: "",
     description: "",
     price: "",
     original_price: "",
@@ -42,6 +45,7 @@ function emptyForm(category: string): FormState {
 function fromProduct(p: Product): FormState {
   return {
     title: p.title,
+    brand: p.brand ?? "",
     description: p.description ?? "",
     price: String(p.price),
     original_price: p.original_price ? String(p.original_price) : "",
@@ -159,6 +163,7 @@ export function ProductForm({ categories, product, template, defaultCategory, on
     const was = parseFloat(form.original_price.replace(",", "."));
     const payload = {
       title: form.title.trim(),
+      brand: form.brand.trim() || null,
       description: form.description.trim(),
       price: priceNum,
       original_price: was > priceNum ? was : null,
@@ -273,6 +278,17 @@ export function ProductForm({ categories, product, template, defaultCategory, on
               autoCapitalize="words"
               enterKeyHint="next"
               className={`${inputCls} ${bad("title") ? "border-destructive" : ""}`}
+            />
+          </Field>
+
+          <Field label="Brand" hint="For Google. Leave empty if the name starts with the brand">
+            <input
+              value={form.brand}
+              onChange={(e) => set({ brand: e.target.value })}
+              placeholder={brandFromTitle(form.title) || "e.g. Rhode"}
+              autoCapitalize="words"
+              enterKeyHint="next"
+              className={inputCls}
             />
           </Field>
 

@@ -22,6 +22,8 @@ export type Product = {
   is_new: boolean;
   is_bestseller: boolean;
   variants?: ProductVariant[] | null;
+  /** Brand for Google; empty = read from the product name */
+  brand?: string | null;
 };
 
 export type OrderItem = {

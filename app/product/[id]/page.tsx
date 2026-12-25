@@ -50,12 +50,18 @@ export default async function ProductPage({
 
   const { deliveryFee, freeDeliveryThreshold, deliveryZones } = content.settings;
   const site = process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com";
-  const brand = brandFromTitle(product.title);
+  // The brand typed in the admin, else the one read from the product name
+  const brand = product.brand?.trim() || brandFromTitle(product.title);
   const inStock = product.stock > 0 || (product.variants ?? []).some((v) => v.stock > 0);
-  // Delivery prices from the editor: Beirut, and the rest of Lebanon (the highest price of the
-  // other areas). Free from the threshold everywhere; 2 to 4 days, as told at checkout.
-  const outsideFees = deliveryZones.map((z) => z.fee).filter((f): f is number => typeof f === "number");
-  const outsideFee = outsideFees.length ? Math.max(...outsideFees) : deliveryFee;
+  // Delivery prices from the editor: Beirut, and the rest of Lebanon (the highest price set for
+  // the other areas). Free from the threshold everywhere; 2 to 4 days in all, as on the
+  // Shipping & Returns page. When no price is set for the other areas (confirmed on WhatsApp),
+  // nothing is claimed for them rather than the Beirut price.
+  const outsideFees = deliveryZones
+    .filter((z) => z.name.trim())
+    .map((z) => z.fee)
+    .filter((f): f is number => typeof f === "number");
+  const outsideFee = outsideFees.length ? Math.max(...outsideFees) : null;
   const free = freeDeliveryThreshold > 0 && product.price >= freeDeliveryThreshold;
   const shipping = (regions: string[], fee: number) => ({
     "@type": "OfferShippingDetails",
@@ -63,22 +69,27 @@ export default async function ProductPage({
     shippingRate: { "@type": "MonetaryAmount", value: free ? 0 : fee, currency: "USD" },
     deliveryTime: {
       "@type": "ShippingDeliveryTime",
-      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+      // Handling + transit = what Google shows: 0 + 2 to 4 = the "2–4 days" of the site
+      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 0, unitCode: "DAY" },
       transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" },
     },
   });
   // Lebanon's governorates (ISO 3166-2:LB): Beirut, then all the others
   const shippingDetails = [
     shipping(["LB-BA"], deliveryFee),
-    shipping(["LB-JL", "LB-AS", "LB-AK", "LB-JA", "LB-NA", "LB-BI", "LB-BH"], outsideFee),
+    ...(outsideFee !== null ? [shipping(["LB-JL", "LB-AS", "LB-AK", "LB-JA", "LB-NA", "LB-BI", "LB-BH"], outsideFee)] : []),
   ];
-  // As written on the Shipping & Returns page: opened products cannot be returned; a damaged,
-  // wrong or faulty order is replaced or refunded when reported within 24 hours of delivery.
+  // As written on the Shipping & Returns page: opened products cannot be returned; only a
+  // damaged, wrong or faulty order, reported within 24 hours of delivery, is replaced or
+  // refunded, at no cost to the customer. The page says nothing about how the item goes back,
+  // so no return method is claimed.
   const returnPolicy = {
     "@type": "MerchantReturnPolicy",
     applicableCountry: "LB",
     returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
     merchantReturnDays: 1,
+    itemCondition: "https://schema.org/DamagedCondition",
+    refundType: "https://schema.org/FullRefund",
     returnFees: "https://schema.org/FreeReturn",
     merchantReturnLink: `${site}/shipping`,
   };
