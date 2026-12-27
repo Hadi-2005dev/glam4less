@@ -48,12 +48,6 @@ export type Order = {
   created_at: string;
 };
 
-export type PageView = {
-  id: string;
-  path: string;
-  created_at: string;
-};
-
 export const FALLBACK_CATEGORIES = ["Lips", "Eyes", "Face", "Skincare", "Sets", "Body Mist", "Perfumes", "Body Care"];
 export const ORDER_STATUSES = ["pending", "confirmed", "delivered", "cancelled"];
 export const LOW_STOCK = 2;

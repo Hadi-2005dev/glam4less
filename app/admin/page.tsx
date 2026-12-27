@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { LogOut, Eye, ShoppingCart, DollarSign, Palette, Plus, Package, ClipboardList, BarChart3, ImagePlus, PencilLine, X } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { useSite } from "../components/site/SiteProvider";
-import { FALLBACK_CATEGORIES, money, supabase, type Order, type PageView, type Product } from "./shared";
+import { FALLBACK_CATEGORIES, money, supabase, type Order, type Product } from "./shared";
 import { markStaffDevice } from "../components/VisitTracker";
 import { ProductList } from "./ProductList";
 import { ProductForm } from "./ProductForm";
@@ -33,6 +33,14 @@ function startOfMonth(d: Date) {
   x.setDate(1);
   return x;
 }
+const PERIODS = [
+  { label: "Today", start: startOfDay },
+  { label: "This week", start: startOfWeek },
+  { label: "This month", start: startOfMonth },
+];
+// Since then a visit needs a real gesture on the page; before, some robots were counted.
+const BETTER_COUNT_SINCE = new Date("2026-12-28T00:00:00+02:00");
+
 function statsSince<T extends { created_at: string }>(items: T[], since: Date) {
   return items.filter((item) => new Date(item.created_at) >= since);
 }
@@ -48,7 +56,8 @@ export default function AdminPage() {
   const categories = siteCategories.length ? siteCategories : FALLBACK_CATEGORIES;
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [pageViews, setPageViews] = useState<PageView[]>([]);
+  // visits of each period of the Stats tab, null until known
+  const [visitCounts, setVisitCounts] = useState<(number | null)[]>(PERIODS.map(() => null));
   const [loading, setLoading] = useState(true);
   const [editor, setEditor] = useState<Editor>(null);
   const [addMenu, setAddMenu] = useState(false);
@@ -83,14 +92,17 @@ export default function AdminPage() {
   }, []);
 
   const fetchPageViews = useCallback(async () => {
-    const since = new Date();
-    since.setDate(since.getDate() - 60);
-    const { data, error } = await supabase
-      .from("page_views")
-      .select("*")
-      .gte("created_at", since.toISOString())
-      .order("created_at", { ascending: false });
-    if (!error && data) setPageViews(data as PageView[]);
+    // Counted by the database: a list would stop at 1000 rows
+    const counts = await Promise.all(
+      PERIODS.map(async ({ start }) => {
+        const { count, error } = await supabase
+          .from("page_views")
+          .select("*", { count: "exact", head: true })
+          .gte("created_at", start(new Date()).toISOString());
+        return error ? null : count;
+      }),
+    );
+    setVisitCounts(counts);
   }, []);
 
   useEffect(() => {
@@ -234,12 +246,9 @@ export default function AdminPage() {
           <div className="pt-4 md:pt-5">
             <h2 className="hidden md:block text-xl font-bold text-foreground mb-4">Stats</h2>
             <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                { label: "Today", since: startOfDay(new Date()) },
-                { label: "This week", since: startOfWeek(new Date()) },
-                { label: "This month", since: startOfMonth(new Date()) },
-              ].map(({ label, since }) => {
-                const visits = statsSince(pageViews, since).length;
+              {PERIODS.map(({ label, start }, i) => {
+                const since = start(new Date());
+                const visits = visitCounts[i] ?? 0;
                 const periodOrders = statsSince(orders, since);
                 const revenue = periodOrders.reduce((sum, o) => sum + o.total, 0);
                 const conversion = visits > 0 ? (periodOrders.length / visits) * 100 : 0;
@@ -248,7 +257,7 @@ export default function AdminPage() {
                     <h3 className="font-semibold text-foreground mb-3">{label}</h3>
                     <div className="grid grid-cols-3 sm:grid-cols-1 gap-3">
                       {[
-                        { icon: Eye, name: "Visits", value: String(visits) },
+                        { icon: Eye, name: "Visits", value: visitCounts[i] === null ? "–" : String(visits) },
                         { icon: ShoppingCart, name: "Orders", value: String(periodOrders.length), extra: visits > 0 ? `${conversion.toFixed(1)}%` : "" },
                         { icon: DollarSign, name: "Revenue", value: money(revenue) },
                       ].map(({ icon: Icon, name, value, extra }) => (
@@ -270,7 +279,10 @@ export default function AdminPage() {
                 );
               })}
             </div>
-            <p className="text-xs text-muted-foreground mt-4">Visits are counted when someone opens the shop, a product page or the About page.</p>
+            <p className="text-xs text-muted-foreground mt-4">
+              A visit is counted when someone touches or scrolls the site (one per person every 30 minutes). Robots, test links and phones already signed in to this admin are not counted.
+              {startOfMonth(new Date()) < BETTER_COUNT_SINCE && " Visits before December 28 also include some robots."}
+            </p>
           </div>
         )}
       </main>
