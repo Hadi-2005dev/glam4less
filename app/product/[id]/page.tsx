@@ -8,8 +8,20 @@ import ProductDetailClient from "./ProductDetailClient";
 
 type Params = { id: string };
 
+// Product pages are kept ready for 5 minutes, so a tap on a product opens it at once instead of
+// waiting for the server. The page then checks the price and stock live (ProductDetailClient).
+export const revalidate = 300;
+
+// None at build time: each page is made on its first visit, then kept
+export function generateStaticParams(): Params[] {
+  return [];
+}
+
 async function getProduct(id: string): Promise<Product | null> {
-  const { data } = await supabase.from("products").select("*").eq("id", id).single();
+  const { data, error } = await supabase.from("products").select("*").eq("id", id).single();
+  // PGRST116 = no such product, 22P02 = not a valid id. Anything else is a passing problem: it must
+  // not be kept as "product not found", the last good page stays instead.
+  if (error && error.code !== "PGRST116" && error.code !== "22P02") throw new Error(error.message);
   return data;
 }
 
@@ -122,7 +134,7 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProductDetailClient product={product} />
+      <ProductDetailClient key={product.id} product={product} />
     </>
   );
 }

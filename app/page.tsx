@@ -37,6 +37,13 @@ function getFallbackCatalog() {
   return fallbackCatalog;
 }
 
+// The products of the last visit to this page: coming back from a product shows them at once
+// (they are still refreshed right after).
+let lastProducts: Product[] | null = null;
+const rememberProducts = (list: Product[]) => {
+  lastProducts = list;
+};
+
 function AppContent() {
   const { cart, totalItems, totalPrice, addToCart, removeFromCart, updateQuantity, clearCart } = useCart();
   const { content, price } = useSite();
@@ -44,8 +51,8 @@ function AppContent() {
   const settings = content.settings;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>(() => lastProducts ?? []);
+  const [loading, setLoading] = useState(() => lastProducts === null);
   const [page, setPage] = useState<Page>("catalog");
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -118,6 +125,7 @@ function AppContent() {
         console.error("Error fetching products:", error);
       } else {
         setProducts(data as Product[]);
+        rememberProducts(data as Product[]);
       }
       setLoading(false);
     }

@@ -1,12 +1,31 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 import { ProductDetail, type Product } from "../../components/product";
 import { Footer } from "../../components/Footer";
 import { SimpleHeader } from "../../components/SiteHeader";
 import { useCart } from "../../context/CartContext";
 
-export default function ProductDetailClient({ product }: { product: Product }) {
+export default function ProductDetailClient({ product: saved }: { product: Product }) {
+  // The page may be a few minutes old: show it at once, then bring in the current price and stock.
+  const [product, setProduct] = useState(saved);
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from("products")
+      .select("*")
+      .eq("id", saved.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data) setProduct(data as Product);
+      });
+    return () => {
+      active = false;
+    };
+  }, [saved.id]);
+
   const router = useRouter();
   const { addToCart } = useCart();
 
