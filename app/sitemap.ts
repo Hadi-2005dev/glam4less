@@ -3,6 +3,9 @@ import { supabase } from "@/lib/supabase";
 import { RESERVED_SLUGS, SYSTEM_PAGES } from "@/lib/site/defaults";
 import { getPublishedContent } from "@/lib/site/server";
 
+// Always the current products: otherwise the list stays as it was when the site was built
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://glam4lesslb.com";
 
