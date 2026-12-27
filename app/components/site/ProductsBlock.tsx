@@ -6,6 +6,7 @@ import type { Node } from "@/lib/site/types";
 import { useCart } from "../../context/CartContext";
 import type { Product } from "../product";
 import { CatalogContext, useAllProducts } from "./CatalogContext";
+import { FilterBar } from "./CatalogFilters";
 import { ProductCard } from "./ProductCard";
 import { useSite } from "./SiteProvider";
 import { T } from "./T";
@@ -54,10 +55,15 @@ export function ProductsBlock({ node }: { node: Node }) {
 
   return (
     <>
-      {p.showCount !== false && source === "catalog" && (
-        <div className="g4l-count mb-3">
-          <p className="text-xs text-muted-foreground">{countText}</p>
-        </div>
+      {source === "catalog" && catalog ? (
+        <FilterBar countText={p.showCount !== false && !loading ? countText : undefined} />
+      ) : (
+        p.showCount !== false &&
+        source === "catalog" && (
+          <div className="g4l-count mb-3">
+            <p className="text-xs text-muted-foreground">{countText}</p>
+          </div>
+        )
       )}
       <div className="g4l-grid">
         {list.map((product) =>

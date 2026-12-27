@@ -218,7 +218,6 @@ export function ProductDetail({
   const [ctaVisible, setCtaVisible] = useState(true);
   const { t, price, content } = useSite();
   const badgeKey = getBadgeKey(product);
-  const placeholderBg = placeholderBgFor(product.id);
 
   const stock = getVariantStock(product, selectedVariant);
   const displayImage = variants.find((v) => v.name === selectedVariant)?.image_url || product.image_url;
@@ -295,7 +294,7 @@ export function ProductDetail({
       <div className="max-w-5xl mx-auto md:grid md:grid-cols-2 md:gap-8 md:px-6 lg:px-10 md:items-start">
         {/* Image */}
         <div className="md:sticky md:top-20 md:self-start">
-          <div className={`aspect-square md:aspect-[4/5] ${placeholderBg} md:rounded-2xl overflow-hidden`}>
+          <div className={`aspect-square md:aspect-[4/5] bg-white md:rounded-2xl overflow-hidden`}>
             <img
               key={displayImage}
               src={displayImage}
@@ -472,7 +471,7 @@ export function ProductDetail({
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={displayImage} alt="" className={`w-11 h-11 rounded-lg object-contain shrink-0 ${placeholderBg}`} />
+              <img src={displayImage} alt="" className={`w-11 h-11 rounded-lg object-contain shrink-0 bg-white`} />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground truncate">{product.title}</p>
                 <p className="text-xs text-muted-foreground truncate">

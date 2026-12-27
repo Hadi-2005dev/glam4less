@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { Filters } from "@/lib/catalogFilters";
 import type { Product } from "../product";
 
 export type CatalogValue = {
@@ -9,6 +10,9 @@ export type CatalogValue = {
   filtered: Product[];
   category: string;
   loading: boolean;
+  filters: Filters;
+  setFilters: (f: Filters) => void;
+  openFilters: () => void;
 };
 
 /** Provided by the home page (which owns the category / search filters). */

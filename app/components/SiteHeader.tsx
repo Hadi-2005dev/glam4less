@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, Heart, Menu, Search, ShoppingBag, SlidersHorizontal, User, X } from "lucide-react";
 import type { HeaderConfig, LinkTarget, NavItem } from "@/lib/site/types";
 import { cssColor } from "@/lib/site/colors";
 import { fontFamilyCss } from "@/lib/site/fonts";
@@ -413,13 +413,37 @@ export function MainHeader({ search, setSearch, category, showMobileSearch = fal
 }
 
 /** Category chips shown above the catalog on phones. */
-export function CategoryPills({ category, onPick }: { category: string; onPick: (c: string) => void }) {
-  const { content } = useSite();
+export function CategoryPills({
+  category,
+  onPick,
+  onFilters,
+  filterCount = 0,
+}: {
+  category: string;
+  onPick: (c: string) => void;
+  onFilters?: () => void;
+  filterCount?: number;
+}) {
+  const { content, t } = useSite();
   const h = content.header;
   if (!h.mobileCategoryPills) return null;
   const cats = ["All", ...content.settings.categories];
   return (
     <div className="md:hidden px-4 py-3 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }} {...target("pills", "Catégories (téléphone)")}>
+      {onFilters && (
+        <button
+          onClick={onFilters}
+          aria-label={t("filter.button")}
+          className="relative shrink-0 w-10 rounded-full border border-foreground/80 text-foreground flex items-center justify-center"
+        >
+          <SlidersHorizontal size={16} />
+          {filterCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+              {filterCount}
+            </span>
+          )}
+        </button>
+      )}
       {cats.map((cat) => {
         const active = category === cat;
         return (

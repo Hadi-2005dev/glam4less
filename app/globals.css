@@ -376,6 +376,14 @@ html.g4l-anim [data-anim]:not(.anim-in) {
 }
 /* main buttons (add to cart, checkout) follow Thème → Arrondi des boutons */
 .g4l-cta { border-radius: var(--btn-radius, 1rem); }
+/* shop filters: the panel slides up on phones, in from the right on computers */
+.g4l-fade-in { animation: g4l-in-fade 0.2s ease both; }
+.g4l-filter-panel { animation: g4l-panel-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes g4l-panel-up { from { transform: translateY(100%); } }
+@keyframes g4l-panel-right { from { transform: translateX(100%); } }
+@media (min-width: 768px) { .g4l-filter-panel { animation-name: g4l-panel-right; } }
+@media (prefers-reduced-motion: reduce) { .g4l-fade-in, .g4l-filter-panel { animation: none; } }
+
 /* product page: the photo of the chosen shade fades in */
 .g4l-photo-in { animation: g4l-in-fade 0.35s ease both; }
 @media (prefers-reduced-motion: reduce) { .g4l-photo-in { animation: none; } }

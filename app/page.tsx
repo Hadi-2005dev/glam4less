@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ShoppingBag } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { applyFilters, countFilters, readFilters, writeFilters, type Filters } from "@/lib/catalogFilters";
 import { cssColor } from "@/lib/site/colors";
 import { defaultContent } from "@/lib/site/defaults";
 import { whatsappNumber } from "@/lib/site/links";
@@ -12,6 +13,7 @@ import { Footer } from "./components/Footer";
 import { CategoryPills, MainHeader } from "./components/SiteHeader";
 import { CartDrawer, CartPage, CheckoutPage, ConfirmationPage, type OrderForm } from "./components/CartViews";
 import { CatalogContext } from "./components/site/CatalogContext";
+import { FilterPanel } from "./components/site/CatalogFilters";
 import { CATALOG_SCROLL_KEY } from "./components/site/ProductCard";
 import { NodesWithStyles } from "./components/site/RenderNodes";
 import { HomeNavContext, type HomeNav } from "./components/site/SmartLink";
@@ -49,7 +51,6 @@ function AppContent() {
   const { content, price } = useSite();
   const home = content.pages.home;
   const settings = content.settings;
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>(() => lastProducts ?? []);
   const [loading, setLoading] = useState(() => lastProducts === null);
@@ -76,27 +77,42 @@ function AppContent() {
     }
   }, [searchParams]);
 
-  const handleCategoryChange = (cat: string) => {
-    setCategory(cat);
-    // Always keep an explicit ?category= param (even for "All") rather than
-    // ever navigating to the bare "/" — Next.js's production Link/router
-    // treats a same-pathname navigation to an empty query as a no-op when
-    // the page is already at that pathname with a query string, silently
-    // dropping the navigation (reproduced on the live site; not an issue
-    // in `next dev`). Keeping the query non-empty sidesteps it entirely.
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("category", cat);
-    router.replace(`/?${params.toString()}`, { scroll: false });
-  };
-
-  // Header nav / logo / category tiles / banner links.
   const scrollToProducts = () => {
     setTimeout(() => {
       document.getElementById("products")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 60);
   };
+
+  const filters = useMemo(() => readFilters(searchParams), [searchParams]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const closeFilters = useCallback(() => setFiltersOpen(false), []);
+  // The address changes without asking the server for anything: the list updates at once
+  const setFilters = (f: Filters, cat = category) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("category", cat);
+    params.delete("cart");
+    // what is typed in the search box is kept too
+    if (search.trim()) params.set("search", search.trim());
+    else params.delete("search");
+    writeFilters(params, f);
+    window.history.replaceState(null, "", `/?${params.toString()}`);
+    // Nothing filtered any more: the whole home page is back, stay on the products
+    if (countFilters(f) === 0 && cat === "All" && !search.trim()) scrollToProducts();
+  };
+
+  const handleCategoryChange = (cat: string, reset = false) => {
+    setCategory(cat);
+    // Always keep an explicit ?category= param, even for "All". The address is changed directly:
+    // router.replace on the same page dropped some of these changes in production, and coming back
+    // from a product then showed the previous category.
+    const params = new URLSearchParams(reset ? "" : searchParams.toString());
+    params.set("category", cat);
+    window.history.replaceState(null, "", `/?${params.toString()}`);
+  };
+
+  // Header nav / logo / category tiles / banner links.
   const handleNavigate = (cat: string, scroll: "top" | "products") => {
-    handleCategoryChange(cat);
+    handleCategoryChange(cat, true);
     setPage("catalog");
     if (scroll === "products") scrollToProducts();
     else window.scrollTo({ top: 0, behavior: "smooth" });
@@ -150,13 +166,13 @@ function AppContent() {
     }
   }, [page, loading]);
 
-  const filteredProducts = products.filter((p) => {
-    const matchesCategory = category === "All" || p.category === category;
-    const matchesSearch =
-      p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.category.toLowerCase().includes(search.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const searchedProducts = products.filter(
+    (p) => p.title.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase()),
+  );
+  const filteredProducts = applyFilters(
+    searchedProducts.filter((p) => category === "All" || p.category === category),
+    filters,
+  );
 
   const handleCartClick = () => {
     if (window.innerWidth >= 768) {
@@ -229,10 +245,10 @@ function AppContent() {
     );
   }
 
-  // Filtering (category / search) shows only the catalog; the rest of the
+  // Filtering (category / search / filters) shows only the catalog; the rest of the
   // home page (banner, category tiles, anything added in the editor) shows
   // on the unfiltered home page.
-  const showHome = category === "All" && search.trim() === "";
+  const showHome = category === "All" && search.trim() === "" && countFilters(filters) === 0;
   const catalogSections = home.sections.filter(hasCatalog);
   const sections = showHome
     ? catalogSections.length
@@ -247,7 +263,7 @@ function AppContent() {
       case "catalog":
         return (
           <div className="pb-28 md:pb-10" style={home.background ? { background: cssColor(home.background) } : undefined}>
-            <CategoryPills category={category} onPick={handleCategoryChange} />
+            <CategoryPills category={category} onPick={(c) => handleCategoryChange(c)} onFilters={() => setFiltersOpen(true)} filterCount={countFilters(filters)} />
             <NodesWithStyles nodes={sections} eagerFirst={showHome} />
           </div>
         );
@@ -290,7 +306,7 @@ function AppContent() {
 
   return (
     <HomeNavContext.Provider value={homeNav}>
-      <CatalogContext.Provider value={{ products, filtered: filteredProducts, category, loading }}>
+      <CatalogContext.Provider value={{ products, filtered: filteredProducts, category, loading, filters, setFilters, openFilters: () => setFiltersOpen(true) }}>
         <div className="min-h-screen bg-background">
           {!isMobileCartPage && (
             <MainHeader
@@ -311,6 +327,21 @@ function AppContent() {
             onCheckout={handleCheckout}
             totalPrice={totalPrice}
           />
+
+          {filtersOpen && (
+            <FilterPanel
+              products={searchedProducts}
+              categories={settings.categories}
+              category={category}
+              filters={filters}
+              onClose={closeFilters}
+              onApply={(f, cat) => {
+                setFiltersOpen(false);
+                setFilters(f, cat);
+                window.scrollTo({ top: 0 });
+              }}
+            />
+          )}
 
           <main>{renderPage()}</main>
 

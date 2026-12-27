@@ -21,7 +21,6 @@ import {
   deliveryFeeFor,
   deliveryZones,
   isValidLebanesePhone,
-  placeholderBgFor,
   cartItemKey,
   getVariantStock,
   getCartItemImage,
@@ -121,7 +120,7 @@ function CartContent({
           const stock = getVariantStock(product, variantName);
           return (
           <div key={cartItemKey(product.id, variantName)} className="flex gap-3 bg-secondary rounded-2xl p-3">
-            <div className={`w-16 h-16 rounded-xl overflow-hidden shrink-0 ${placeholderBgFor(product.id)}`}>
+            <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-white">
               <img
                 src={getCartItemImage(item)}
                 alt={product.title}
@@ -531,7 +530,7 @@ export function CheckoutPage({
                 const { product, quantity, variantName } = item;
                 return (
                 <div key={cartItemKey(product.id, variantName)} className="flex gap-3 items-center">
-                  <div className={`w-12 h-12 rounded-lg overflow-hidden shrink-0 ${placeholderBgFor(product.id)}`}>
+                  <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-white">
                     <img
                       src={getCartItemImage(item)}
                       alt={product.title}
@@ -651,7 +650,7 @@ export function ConfirmationPage({
               const { product, quantity, variantName } = item;
               return (
               <div key={cartItemKey(product.id, variantName)} className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-lg overflow-hidden shrink-0 ${placeholderBgFor(product.id)}`}>
+                <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white">
                   <img
                     src={getCartItemImage(item)}
                     alt={product.title}
