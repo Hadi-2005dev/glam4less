@@ -14,7 +14,8 @@ import { T } from "./T";
 // it ourselves via sessionStorage around the round trip.
 export const CATALOG_SCROLL_KEY = "g4l_catalog_scroll";
 export function saveScrollPosition() {
-  if (typeof window !== "undefined") {
+  // only the home page restores it: a product opened from another page must not change it
+  if (typeof window !== "undefined" && window.location.pathname === "/") {
     sessionStorage.setItem(CATALOG_SCROLL_KEY, String(window.scrollY));
   }
 }

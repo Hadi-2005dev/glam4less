@@ -238,7 +238,7 @@ export function NodeInspector({ id }: { id: string }) {
 
         {tab === "style" && (
           <>
-            {(TEXTUAL.has(node.type) || CONTAINERS.has(node.type) || node.type === "icon" || node.type === "divider" || node.type === "products") && (
+            {(TEXTUAL.has(node.type) || CONTAINERS.has(node.type) || node.type === "icon" || node.type === "divider" || node.type === "products" || node.type === "brands") && (
               <Group title={node.type === "icon" || node.type === "divider" ? "Couleur" : "Texte"}>
                 {node.type !== "icon" && node.type !== "divider" && (
                   <>
@@ -1046,6 +1046,18 @@ function ContentTab({
       );
     case "accordion":
       return <AccordionEditor node={node} setProps={setProps} />;
+    case "brands":
+      return (
+        <Group title="Marques">
+          <p className="text-[12px] text-zinc-600 bg-zinc-50 rounded-lg p-2.5 leading-snug">
+            Les marques viennent des produits : celles qui en ont le plus passent en premier. Un clic montre les produits de la marque.
+          </p>
+          <Field label="Nombre de marques affichées" hint="un lien montre les autres">
+            <NumberInput value={Number(p.limit) || 8} onChange={(v) => setProps({ limit: v || 8 })} min={2} max={40} />
+          </Field>
+          <Toggle checked={p.showCount !== false} onChange={(v) => setProps({ showCount: v })} label="Afficher le nombre de produits" />
+        </Group>
+      );
     case "products":
       return <ProductsEditor node={node} p={p} setProps={setProps} />;
     case "slider":
@@ -1168,11 +1180,27 @@ function ProductsEditor({ node, p, setProps }: { node: Node; p: Record<string, u
                 { value: "bestsellers", label: "Les best-sellers" },
                 { value: "new", label: "Les nouveautés" },
                 { value: "sale", label: "Les promotions" },
+                { value: "under", label: "Les petits prix" },
                 { value: "category", label: "Une catégorie" },
                 { value: "all", label: "Tous les produits" },
               ]}
             />
           </Field>
+          <Field label="Présentation">
+            <Select
+              value={String(p.layout ?? "grid")}
+              onChange={(v) => setProps({ layout: v })}
+              options={[
+                { value: "grid", label: "Grille" },
+                { value: "row", label: "Rangée qui glisse" },
+              ]}
+            />
+          </Field>
+          {p.source === "under" && (
+            <Field label="Moins de" hint="prix en dollars">
+              <NumberInput value={Number(p.maxPrice) || 10} onChange={(v) => setProps({ maxPrice: v || 10 })} min={1} max={200} />
+            </Field>
+          )}
           {p.source === "category" && (
             <Field label="Catégorie">
               <Select

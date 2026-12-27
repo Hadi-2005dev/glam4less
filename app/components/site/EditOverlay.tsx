@@ -45,6 +45,7 @@ const TYPE_LABELS: Record<string, string> = {
   divider: "Séparateur",
   accordion: "Questions",
   products: "Produits",
+  brands: "Marques",
 };
 
 const RESIZABLE = new Set(["image", "video", "lottie", "container", "button", "text", "heading", "divider", "icon", "accordion"]);

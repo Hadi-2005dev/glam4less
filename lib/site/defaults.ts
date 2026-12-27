@@ -265,6 +265,53 @@ function arrowLink(id: string, label: string, link: Node["link"], name: string):
   };
 }
 
+/** Title with its line, and a "See all" link on the right */
+function rowHead(id: string, title: string, href?: string): Node {
+  return {
+    id: `${id}-head`,
+    type: "container",
+    name: "Titre + lien",
+    props: {},
+    style: { direction: "row", alignItems: "center", gap: 28, margin: { bottom: 28 } },
+    mobile: { gap: 12, margin: { bottom: 18, right: 14 } },
+    children: [
+      lineTitle(`${id}-title`, title, true),
+      ...(href ? [arrowLink(`${id}-all`, "See all", { type: "url", value: href }, "Lien « See all »")] : []),
+    ],
+  };
+}
+
+/** Products of one kind, sliding sideways. The right edge is left open on phones. */
+function productRow(id: string, name: string, title: string, href: string, props: Record<string, unknown>): Node {
+  return {
+    id,
+    type: "products",
+    name,
+    props: { layout: "row", category: "", limit: 12, showCount: false, columnsDesktop: 4, columnsMobile: 2, gap: 24, ...props },
+    style: { maxWidth: "1280px", align: "center", width: "100%", padding: { top: 32, bottom: 16, left: 30, right: 30 } },
+    mobile: { padding: { top: 24, bottom: 8, left: 14, right: 0 } },
+    children: [rowHead(id, title, href)],
+  };
+}
+
+/** Between the best sellers and the whole catalog. */
+export function homeRows(): Node[] {
+  return [
+    productRow("home-new", "Nouveautés", "New in", "/?category=All&only=new", { source: "new" }),
+    {
+      id: "home-brands",
+      type: "brands",
+      name: "Marques",
+      props: { limit: 8, showCount: true },
+      style: { maxWidth: "1280px", align: "center", width: "100%", padding: { top: 32, bottom: 16, left: 30, right: 30 } },
+      mobile: { padding: { top: 24, bottom: 8, left: 14, right: 14 } },
+      children: [withStyle(lineTitle("home-brands-title", "Shop by brand"), { margin: { bottom: 28 } }, { margin: { bottom: 18 } })],
+    },
+    productRow("home-sale", "Promotions", "On sale", "/?category=All&only=sale", { source: "sale" }),
+    productRow("home-under", "Petits prix", "Under $10", "/?category=All&price=0-10", { source: "under", maxPrice: 10 }),
+  ];
+}
+
 const CATEGORY_TILES: { category: string; label: string; src: string }[] = [
   { category: "Lips", label: "Lips", src: "/style/cat-lips.jpg" },
   { category: "Eyes", label: "Eyes", src: "/style/cat-eyes.jpg" },
@@ -441,6 +488,7 @@ const HOME: PageDoc = {
         },
       ],
     },
+    ...homeRows(),
     {
       id: "home-catalog",
       type: "products",
@@ -1052,7 +1100,11 @@ const FOOTER: Node[] = [
   },
 ];
 
-export const CONTENT_VERSION = 1;
+/**
+ * 1: first version
+ * 2: rows of products and "Shop by brand" on the home page (see normalize.ts)
+ */
+export const CONTENT_VERSION = 2;
 
 export function defaultContent(): SiteContent {
   return structuredClone({

@@ -376,6 +376,17 @@ html.g4l-anim [data-anim]:not(.anim-in) {
 }
 /* main buttons (add to cart, checkout) follow Thème → Arrondi des boutons */
 .g4l-cta { border-radius: var(--btn-radius, 1rem); }
+/* products that slide sideways (home page rows, "You may also like") */
+.g4l-row { --g: min(var(--row-gap), 14px); display: flex; gap: var(--g); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding: 6px 16px 6px 0; margin-block: -6px; }
+.g4l-row::-webkit-scrollbar { display: none; }
+.g4l-row > * { flex: 0 0 calc((100% - var(--g) * var(--row-m)) / (var(--row-m) + 0.25)); min-width: 0; height: auto; scroll-snap-align: start; }
+@media (min-width: 768px) {
+  .g4l-row { --g: var(--row-gap); padding-right: 0; }
+  .g4l-row > * { flex-basis: calc((100% - var(--g) * (var(--row-d) - 1)) / var(--row-d)); }
+}
+.g4l-brand { color: var(--foreground); transition: background-color 0.2s ease, color 0.2s ease; }
+@media (hover: hover) { .g4l-brand:hover { background: var(--primary) !important; color: var(--primary-foreground); } }
+
 /* shop filters: the panel slides up on phones, in from the right on computers */
 .g4l-fade-in { animation: g4l-in-fade 0.2s ease both; }
 .g4l-filter-panel { animation: g4l-panel-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }

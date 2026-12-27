@@ -186,6 +186,7 @@ export type NodeType =
   | "divider"
   | "accordion"
   | "products"
+  | "brands"
   | "embed";
 
 export type Node = {

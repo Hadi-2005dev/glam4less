@@ -12,6 +12,8 @@ export type HomeNav = {
   goProducts: () => void;
   goCategory: (category: string) => void;
   goHome: () => void;
+  /** Filters of the shop, "/?..." */
+  goUrl: (href: string) => void;
 };
 export const HomeNavContext = createContext<HomeNav | null>(null);
 
@@ -31,6 +33,17 @@ export function useLinkHandler() {
           if (action.kind === "products") nav.goProducts();
           else if (action.kind === "category") nav.goCategory(action.category);
           else nav.goHome();
+        },
+      };
+    }
+    // A filtered list opened from the home page itself ("/?only=sale")
+    if (nav && !resolved.external && !resolved.newTab && resolved.href.startsWith("/?")) {
+      return {
+        resolved,
+        onClick: (e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          nav.goUrl(resolved.href);
         },
       };
     }

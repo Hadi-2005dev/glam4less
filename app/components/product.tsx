@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "./site/SiteProvider";
+import { ProductInfo } from "./site/ProductInfo";
 import { T } from "./site/T";
 import { productTitleStyle } from "@/lib/site/cards";
 import {
@@ -273,7 +274,7 @@ export function ProductDetail({
     : 0;
 
   return (
-    <div className="pb-28 md:pb-10">
+    <div className="pb-10">
       <div className="px-4 md:px-6 lg:px-10 py-3 flex items-center justify-between">
         <button
           onClick={onBack}
@@ -343,10 +344,6 @@ export function ProductDetail({
                 </span>
               </>
             )}
-          </div>
-
-          <div className="bg-secondary rounded-2xl p-4 mb-5">
-            <p className="text-sm text-foreground leading-relaxed">{product.description}</p>
           </div>
 
           {hasVariants && (
@@ -457,6 +454,8 @@ export function ProductDetail({
               <span><T k="product.cod" /></span>
             </div>
           </div>
+
+          <ProductInfo product={product} />
         </div>
       </div>
 

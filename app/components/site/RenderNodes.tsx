@@ -13,7 +13,10 @@ import { SmartLink, useContainerLink } from "./SmartLink";
 import { Slider } from "./Slider";
 import { LottiePlayer } from "./LottiePlayer";
 import { ProductsBlock } from "./ProductsBlock";
-import { CatalogContext } from "./CatalogContext";
+import { brandsIn } from "@/lib/catalogFilters";
+import { rowProducts } from "@/lib/productRows";
+import { BrandsBlock } from "./BrandsBlock";
+import { CatalogContext, useAllProducts } from "./CatalogContext";
 import { VideoMedia } from "./VideoMedia";
 
 /** Renders nodes plus the CSS they need. */
@@ -299,6 +302,8 @@ export function RenderNode({ node, eager }: { node: Node; eager?: boolean }) {
         </div>
       );
     }
+    case "brands":
+      return <BrandsNode node={node} cls={cls} attrs={attrs} />;
     case "products":
       return <ProductsNode node={node} cls={cls} attrs={attrs} />;
     default:
@@ -306,10 +311,27 @@ export function RenderNode({ node, eager }: { node: Node; eager?: boolean }) {
   }
 }
 
+/** Title (children) + the brands; nothing while no brand is known. */
+function BrandsNode({ node, cls, attrs }: { node: Node; cls: string; attrs: Record<string, string | undefined> }) {
+  const { products } = useAllProducts();
+  const { editing } = useSite();
+  if (!editing && brandsIn(products).length === 0) return null;
+  return (
+    <div className={cls} {...attrs}>
+      {(node.children ?? []).length > 0 && <RenderNodes nodes={node.children ?? []} />}
+      <BrandsBlock node={node} />
+    </div>
+  );
+}
+
 function ProductsNode({ node, cls, attrs }: { node: Node; cls: string; attrs: Record<string, string | undefined> }) {
   const catalog = useContext(CatalogContext);
   const isCatalog = (node.props as { source?: string }).source === "catalog";
+  const { products } = useAllProducts();
+  const { editing } = useSite();
   let children = node.children ?? [];
+  // A row with nothing to show (no sale at the moment...) disappears with its title
+  if (!isCatalog && !editing && (node.props as { layout?: string }).layout === "row" && rowProducts(products, node.props).length === 0) return null;
   // The catalog title follows the selected category ("Shop All" -> "Lips").
   if (isCatalog && catalog && catalog.category !== "All") {
     let replaced = false;

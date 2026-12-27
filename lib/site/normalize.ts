@@ -1,4 +1,4 @@
-import { CONTENT_VERSION, SYSTEM_PAGES, defaultContent } from "./defaults";
+import { CONTENT_VERSION, SYSTEM_PAGES, defaultContent, homeRows } from "./defaults";
 import type { HeaderConfig, Node, PageDoc, SiteContent } from "./types";
 
 function isObj(v: unknown): v is Record<string, unknown> {
@@ -42,6 +42,22 @@ function cleanPage(raw: unknown, fallback: PageDoc | undefined): PageDoc | null 
   } as PageDoc;
 }
 
+const isCatalog = (n: Node): boolean =>
+  (n.type === "products" && (n.props as { source?: string }).source === "catalog") || (n.children ?? []).some(isCatalog);
+
+/**
+ * Pages saved before the rows of products existed: the rows are added once, just above the
+ * catalog, and the rest of the page is left as it was. Once saved again (version 2), the page
+ * is never touched any more: rows moved or removed in the editor stay so.
+ */
+function addHomeRows(home: PageDoc): PageDoc {
+  const ids = new Set(home.sections.map((n) => n.id));
+  const rows = homeRows().filter((n) => !ids.has(n.id));
+  const at = home.sections.findIndex(isCatalog);
+  const i = at < 0 ? home.sections.length : at;
+  return { ...home, sections: [...home.sections.slice(0, i), ...rows, ...home.sections.slice(i)] };
+}
+
 /** Fills anything missing from stored content with the defaults. */
 export function normalizeContent(raw: unknown): SiteContent {
   const d = defaultContent();
@@ -58,6 +74,8 @@ export function normalizeContent(raw: unknown): SiteContent {
     const p = cleanPage(value, undefined);
     if (p) pages[key] = { ...p, system: false };
   }
+
+  if ((typeof raw.version === "number" ? raw.version : 1) < 2 && isObj(rawPages.home) && Array.isArray(rawPages.home.sections)) pages.home = addHomeRows(pages.home);
 
   const header = merge<HeaderConfig>(d.header, raw.header);
   if (!Array.isArray(header.nav)) header.nav = d.header.nav;

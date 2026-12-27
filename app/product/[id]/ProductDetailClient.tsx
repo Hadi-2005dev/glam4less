@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { ProductDetail, type Product } from "../../components/product";
 import { Footer } from "../../components/Footer";
+import { RelatedProducts } from "../../components/site/RelatedProducts";
 import { SimpleHeader } from "../../components/SiteHeader";
 import { useCart } from "../../context/CartContext";
 
@@ -51,6 +52,7 @@ export default function ProductDetailClient({ product: saved }: { product: Produ
           onBack={handleBack}
           onAddToCart={addToCart}
         />
+        <RelatedProducts product={product} />
       </div>
 
       <Footer />

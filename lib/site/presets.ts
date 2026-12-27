@@ -239,6 +239,8 @@ export const BLOCKS: Preset[] = [
   { key: "spacer", label: "Espace", icon: "move-vertical", make: () => fresh(spacerBlock()) },
   { key: "accordion", label: "Questions", icon: "list", make: () => fresh(accordionBlock()) },
   { key: "products", label: "Produits", icon: "shopping-bag", make: () => fresh(productsBlock()) },
+  { key: "productrow", label: "Rangée qui glisse", icon: "gallery-horizontal", make: () => fresh({ ...productsBlock("new"), name: "Rangée de produits", props: { ...productsBlock("new").props, layout: "row", limit: 12, gap: 24 } }) },
+  { key: "brands", label: "Marques", icon: "star", make: () => fresh({ id, type: "brands", name: "Marques", props: { limit: 8, showCount: true }, style: { width: "100%" } }) },
   { key: "box", label: "Boîte", icon: "square", make: () => fresh(boxBlock([textBlock("Contenu de la boîte")])) },
   { key: "columns2", label: "2 colonnes", icon: "columns-2", make: () => fresh(columnsBlock(2)) },
   { key: "columns3", label: "3 colonnes", icon: "columns-3", make: () => fresh(columnsBlock(3)) },
@@ -744,6 +746,7 @@ export const TYPE_NAMES: Record<NodeType, string> = {
   divider: "Séparateur",
   accordion: "Questions",
   products: "Produits",
+  brands: "Marques",
   embed: "Intégration",
 };
 
@@ -763,11 +766,12 @@ export const TYPE_ICONS: Record<NodeType, string> = {
   divider: "minus",
   accordion: "list",
   products: "shopping-bag",
+  brands: "star",
   embed: "code",
 };
 
 /** Default size and position of a block dropped into a free composition. */
 export function canvasPosFor(node: Node): { x: number; y: number; w: number; h?: number } {
-  const w: Partial<Record<NodeType, number>> = { heading: 50, text: 40, button: 20, icon: 6, image: 30, video: 40, lottie: 20, divider: 30, products: 80 };
+  const w: Partial<Record<NodeType, number>> = { heading: 50, text: 40, button: 20, icon: 6, image: 30, video: 40, lottie: 20, divider: 30, products: 80, brands: 80 };
   return { x: 10, y: 10, w: w[node.type] ?? 30 };
 }

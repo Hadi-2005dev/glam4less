@@ -12,7 +12,7 @@ import type { Node } from "@/lib/site/types";
 import { Footer } from "./components/Footer";
 import { CategoryPills, MainHeader } from "./components/SiteHeader";
 import { CartDrawer, CartPage, CheckoutPage, ConfirmationPage, type OrderForm } from "./components/CartViews";
-import { CatalogContext } from "./components/site/CatalogContext";
+import { CatalogContext, lastProducts, rememberProducts } from "./components/site/CatalogContext";
 import { FilterPanel } from "./components/site/CatalogFilters";
 import { CATALOG_SCROLL_KEY } from "./components/site/ProductCard";
 import { NodesWithStyles } from "./components/site/RenderNodes";
@@ -39,21 +39,14 @@ function getFallbackCatalog() {
   return fallbackCatalog;
 }
 
-// The products of the last visit to this page: coming back from a product shows them at once
-// (they are still refreshed right after).
-let lastProducts: Product[] | null = null;
-const rememberProducts = (list: Product[]) => {
-  lastProducts = list;
-};
-
 function AppContent() {
   const { cart, totalItems, totalPrice, addToCart, removeFromCart, updateQuantity, clearCart } = useCart();
   const { content, price } = useSite();
   const home = content.pages.home;
   const settings = content.settings;
   const searchParams = useSearchParams();
-  const [products, setProducts] = useState<Product[]>(() => lastProducts ?? []);
-  const [loading, setLoading] = useState(() => lastProducts === null);
+  const [products, setProducts] = useState<Product[]>(() => lastProducts() ?? []);
+  const [loading, setLoading] = useState(() => lastProducts() === null);
   const [page, setPage] = useState<Page>("catalog");
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -118,6 +111,12 @@ function AppContent() {
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const homeNav: HomeNav = {
+    // "/?brand=...", "/?only=sale": a new step in the history, so "back" returns to the home page
+    goUrl: (href) => {
+      window.history.pushState(null, "", href);
+      setPage("catalog");
+      window.scrollTo({ top: 0 });
+    },
     goProducts: () => handleNavigate("All", "products"),
     goCategory: (c) => handleNavigate(c, "top"),
     goHome: () => handleNavigate("All", "top"),
