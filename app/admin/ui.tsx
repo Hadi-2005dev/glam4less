@@ -151,4 +151,4 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 export const inputCls =
-  "w-full h-12 px-4 bg-card border border-border rounded-xl text-base text-foreground outline-none focus:border-foreground/40 focus:ring-2 focus:ring-primary/15 placeholder:text-muted-foreground/60";
+  "w-full h-12 px-4 bg-card border border-foreground/20 rounded-xl text-base text-foreground outline-none focus:border-foreground/40 focus:ring-2 focus:ring-primary/15 placeholder:text-muted-foreground/60";

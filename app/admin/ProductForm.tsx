@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Camera, ImagePlus, Loader2, Plus, Trash2, ChevronDown, Check, X } from "lucide-react";
+import { joinDescription, splitDescription } from "@/lib/productText";
 import { Chip, Field, Sheet, Stepper, inputCls } from "./ui";
 import { brandFromTitle } from "@/lib/brands";
 import { nameFromFile, rowId, supabase, uploadProductPhoto, type Product } from "./shared";
@@ -16,6 +17,8 @@ type FormState = {
   title: string;
   brand: string;
   description: string;
+  howTo: string;
+  ingredients: string;
   price: string;
   original_price: string;
   rating: string;
@@ -33,6 +36,8 @@ function emptyForm(category: string): FormState {
     title: "",
     brand: "",
     description: "",
+    howTo: "",
+    ingredients: "",
     price: "",
     original_price: "",
     rating: "5",
@@ -50,7 +55,7 @@ function fromProduct(p: Product): FormState {
   return {
     title: p.title,
     brand: p.brand ?? "",
-    description: p.description ?? "",
+    ...splitDescription(p.description),
     price: String(p.price),
     original_price: p.original_price ? String(p.original_price) : "",
     rating: String(p.rating ?? 5),
@@ -182,10 +187,14 @@ export function ProductForm({ categories, product, template, defaultCategory, on
       : null;
     const was = parseFloat(form.original_price.replace(",", "."));
     const urls = form.photos.map((x) => x.url).filter(Boolean);
+    // Texts not touched: kept exactly as they were written
+    const source = product ?? template;
+    const before = splitDescription(source?.description);
+    const sameText = source && (["description", "howTo", "ingredients"] as const).every((k) => before[k] === form[k]);
     const payload = {
       title: form.title.trim(),
       brand: form.brand.trim() || null,
-      description: form.description.trim(),
+      description: sameText ? (source.description ?? "") : joinDescription(form),
       price: priceNum,
       original_price: was > priceNum ? was : null,
       rating: Math.min(5, Math.max(0, parseFloat(form.rating) || 5)),
@@ -528,7 +537,7 @@ export function ProductForm({ categories, product, template, defaultCategory, on
               className="w-full h-12 px-3 flex items-center justify-between text-[15px] font-semibold"
               aria-expanded={detailsOpen}
             >
-              More details (optional)
+              Description, how to use (optional)
               <ChevronDown size={18} className={`transition-transform ${detailsOpen ? "rotate-180" : ""}`} />
             </button>
             {detailsOpen && (
@@ -542,6 +551,25 @@ export function ProductForm({ categories, product, template, defaultCategory, on
                     className={`${inputCls} h-auto py-3 resize-none`}
                   />
                 </Field>
+                <Field label="How to use">
+                  <textarea
+                    rows={4}
+                    value={form.howTo}
+                    onChange={(e) => set({ howTo: e.target.value })}
+                    placeholder={"1. Apply to clean skin.\n2. Blend gently."}
+                    className={`${inputCls} h-auto py-3 resize-none`}
+                  />
+                </Field>
+                <Field label="Ingredients">
+                  <textarea
+                    rows={3}
+                    value={form.ingredients}
+                    onChange={(e) => set({ ingredients: e.target.value })}
+                    placeholder="Copy the list from the box (optional)"
+                    className={`${inputCls} h-auto py-3 resize-none`}
+                  />
+                </Field>
+                <p className="text-xs text-muted-foreground">An empty box is not shown on the product page.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Rating (0-5)">
                     <input inputMode="decimal" value={form.rating} onChange={(e) => set({ rating: e.target.value })} className={inputCls} />
