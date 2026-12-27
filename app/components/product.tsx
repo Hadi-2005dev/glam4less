@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "./site/SiteProvider";
+import { FavoriteButton } from "./site/FavoriteButton";
+import { ProductGallery } from "./site/ProductGallery";
 import { ProductInfo } from "./site/ProductInfo";
 import { T } from "./site/T";
 import { productTitleStyle } from "@/lib/site/cards";
@@ -38,6 +40,8 @@ export interface Product {
   variants?: ProductVariant[] | null;
   /** Brand for Google; empty = read from the product name */
   brand?: string | null;
+  /** Other photos, after image_url */
+  images?: string[] | null;
 }
 
 export interface CartItem {
@@ -222,6 +226,9 @@ export function ProductDetail({
 
   const stock = getVariantStock(product, selectedVariant);
   const displayImage = variants.find((v) => v.name === selectedVariant)?.image_url || product.image_url;
+  // The photo of the chosen shade first, then the other photos of the product
+  const extra = product.images ?? [];
+  const photos = [...new Set([displayImage, ...(extra.length ? [product.image_url, ...extra] : [])].filter(Boolean))];
   const shadePhotos = variants.some((v) => !!v.image_url);
 
   // Load every shade photo up front so switching shades shows the new photo at once.
@@ -295,13 +302,9 @@ export function ProductDetail({
       <div className="max-w-5xl mx-auto md:grid md:grid-cols-2 md:gap-8 md:px-6 lg:px-10 md:items-start">
         {/* Image */}
         <div className="md:sticky md:top-20 md:self-start">
-          <div className={`aspect-square md:aspect-[4/5] bg-white md:rounded-2xl overflow-hidden`}>
-            <img
-              key={displayImage}
-              src={displayImage}
-              alt={selectedVariant ? `${product.title} — ${selectedVariant}` : product.title}
-              className="w-full h-full object-contain g4l-photo-in"
-            />
+          <div className="relative">
+            <ProductGallery key={displayImage} photos={photos} alt={selectedVariant ? `${product.title} — ${selectedVariant}` : product.title} />
+            <FavoriteButton id={product.id} size={22} className="absolute top-2 right-3 md:top-3 md:right-3 z-10 w-11 h-11 bg-background/85 shadow-sm" />
           </div>
         </div>
 

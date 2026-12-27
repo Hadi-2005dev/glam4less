@@ -111,7 +111,7 @@ export default async function ProductPage({
     "@type": "Product",
     name: product.title,
     description: product.description,
-    image: product.image_url,
+    image: product.images?.length ? [product.image_url, ...product.images] : product.image_url,
     category: product.category,
     ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
     offers: {

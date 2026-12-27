@@ -637,6 +637,7 @@ export function HeaderPanel({ focus }: { focus?: string }) {
       {show("pills") && (
         <Group title="Pastilles des catégories (téléphone)">
           <Toggle checked={h.mobileCategoryPills} onChange={(v) => set.header({ mobileCategoryPills: v })} label="Afficher les pastilles" />
+          <Toggle checked={h.mobileBar !== false} onChange={(v) => set.header({ mobileBar: v })} label="Barre en bas du téléphone (accueil, recherche, favoris, panier)" />
           <Field label="Pastille choisie : fond">
             <ColorInput value={h.pillActiveBg} onChange={(v) => set.header({ pillActiveBg: v ?? DEFAULT_HEADER.pillActiveBg }, "pill:abg")} />
           </Field>

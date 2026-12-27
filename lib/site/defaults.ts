@@ -189,6 +189,7 @@ export const DEFAULT_HEADER: HeaderConfig = {
     { id: "nav-skincare", label: "Skin Care", link: { type: "category", value: "Skincare" } },
   ],
   mobileCategoryPills: true,
+  mobileBar: true,
   pillActiveBg: "var(--glam-ink)",
   pillActiveColor: "#ffffff",
   pillBg: "#fde3ea",

@@ -1,10 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, ImagePlus, Loader2, Plus, Trash2, ChevronDown, Check } from "lucide-react";
+import { Camera, ImagePlus, Loader2, Plus, Trash2, ChevronDown, Check, X } from "lucide-react";
 import { Chip, Field, Sheet, Stepper, inputCls } from "./ui";
 import { brandFromTitle } from "@/lib/brands";
 import { nameFromFile, rowId, supabase, uploadProductPhoto, type Product } from "./shared";
+
+/** Photos of the product: the first one is the main photo. url "" = being uploaded */
+type PhotoRow = { uid: string; url: string };
+const MAX_PHOTOS = 8;
 
 type ShadeRow = { uid: string; name: string; image_url: string; stock: number };
 
@@ -17,7 +21,7 @@ type FormState = {
   rating: string;
   reviews_count: string;
   category: string;
-  image_url: string;
+  photos: PhotoRow[];
   stock: number;
   is_new: boolean;
   is_bestseller: boolean;
@@ -34,7 +38,7 @@ function emptyForm(category: string): FormState {
     rating: "5",
     reviews_count: "0",
     category,
-    image_url: "",
+    photos: [],
     stock: 1,
     is_new: false,
     is_bestseller: false,
@@ -52,7 +56,7 @@ function fromProduct(p: Product): FormState {
     rating: String(p.rating ?? 5),
     reviews_count: String(p.reviews_count ?? 0),
     category: p.category,
-    image_url: p.image_url,
+    photos: [...new Set([p.image_url, ...(p.images ?? [])])].filter(Boolean).map((url) => ({ uid: rowId(), url })),
     stock: Number(p.stock) || 0,
     is_new: !!p.is_new,
     is_bestseller: !!p.is_bestseller,
@@ -80,7 +84,7 @@ export function ProductForm({ categories, product, template, defaultCategory, on
     product ? fromProduct(product) : template ? { ...fromProduct(template), is_bestseller: false } : emptyForm(defaultCategory)
   );
   const [form, setForm] = useState<FormState>(initial);
-  const [busy, setBusy] = useState<string[]>([]); // "main" or shade uids being uploaded
+  const [busy, setBusy] = useState<string[]>([]); // photo or shade uids being uploaded
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -96,7 +100,7 @@ export function ProductForm({ categories, product, template, defaultCategory, on
   const hasShades = form.variants.length > 0;
   const priceNum = parseFloat(form.price.replace(",", "."));
   const missing = {
-    photo: !form.image_url,
+    photo: !form.photos.some((x) => x.url),
     title: !form.title.trim(),
     price: !(priceNum > 0),
     shadeName: form.variants.some((v) => !v.name.trim()),
@@ -104,27 +108,43 @@ export function ProductForm({ categories, product, template, defaultCategory, on
   const shadesWithoutPhoto = form.variants.filter((v) => v.name.trim() && !v.image_url && !busy.includes(v.uid));
   const catList = categories.includes(form.category) || !form.category ? categories : [form.category, ...categories];
 
-  async function upload(key: string, file: File, apply: (url: string) => void) {
+  async function upload(key: string, file: File, apply: (url: string) => void, failed?: () => void) {
     setBusy((b) => [...b, key]);
     setError(null);
     try {
       apply(await uploadProductPhoto(file));
     } catch (err) {
+      failed?.();
       setError(err instanceof Error ? `Photo upload failed: ${err.message}` : "Photo upload failed.");
     } finally {
       setBusy((b) => b.filter((k) => k !== key));
     }
   }
 
-  function pickMain(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  const removePhoto = (uid: string) => setForm((f) => ({ ...f, photos: f.photos.filter((x) => x.uid !== uid) }));
+  const makeMain = (uid: string) =>
+    setForm((f) => ({ ...f, photos: [...f.photos.filter((x) => x.uid === uid), ...f.photos.filter((x) => x.uid !== uid)] }));
+
+  function pickPhotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (!file) return;
+    if (!picked.length) return;
+    const files = picked.slice(0, Math.max(0, MAX_PHOTOS - form.photos.length));
     if (!form.title.trim()) {
-      const guess = nameFromFile(file.name);
+      const guess = nameFromFile(picked[0].name);
       if (guess) set({ title: guess });
     }
-    void upload("main", file, (url) => set({ image_url: url }));
+    const rows = files.map(() => ({ uid: rowId(), url: "" }));
+    setForm((f) => ({ ...f, photos: [...f.photos, ...rows] }));
+    rows.forEach((row, i) =>
+      void upload(
+        row.uid,
+        files[i],
+        (url) => setForm((f) => ({ ...f, photos: f.photos.map((x) => (x.uid === row.uid ? { ...x, url } : x)) })),
+        () => removePhoto(row.uid),
+      ),
+    );
+    if (files.length < picked.length) setError(`${MAX_PHOTOS} photos maximum per product: the last ones were not added.`);
   }
 
   function pickShadePhotos(e: React.ChangeEvent<HTMLInputElement>) {
@@ -161,6 +181,7 @@ export function ProductForm({ categories, product, template, defaultCategory, on
       ? form.variants.map((v) => ({ name: v.name.trim(), image_url: v.image_url || null, stock: v.stock }))
       : null;
     const was = parseFloat(form.original_price.replace(",", "."));
+    const urls = form.photos.map((x) => x.url).filter(Boolean);
     const payload = {
       title: form.title.trim(),
       brand: form.brand.trim() || null,
@@ -170,7 +191,8 @@ export function ProductForm({ categories, product, template, defaultCategory, on
       rating: Math.min(5, Math.max(0, parseFloat(form.rating) || 5)),
       reviews_count: parseInt(form.reviews_count, 10) || 0,
       category: form.category,
-      image_url: form.image_url,
+      image_url: urls[0],
+      images: urls.slice(1),
       stock: variants ? variants.reduce((s, v) => s + v.stock, 0) : form.stock,
       is_new: form.is_new,
       is_bestseller: form.is_bestseller,
@@ -178,12 +200,18 @@ export function ProductForm({ categories, product, template, defaultCategory, on
     };
     const save = (row: Partial<typeof payload>) =>
       editing ? supabase.from("products").update(row).eq("id", product!.id) : supabase.from("products").insert(row);
-    let { error: err } = await save(payload);
-    // Database without the "brand" column yet (supabase/products-brand.sql not run): save the rest.
-    if (err && /brand/i.test(err.message)) {
-      const { brand: _brand, ...withoutBrand } = payload;
-      void _brand;
-      ({ error: err } = await save(withoutBrand));
+    const row: Partial<typeof payload> = { ...payload };
+    let { error: err } = await save(row);
+    // Database without the "brand" or "images" column yet (supabase/products-brand.sql,
+    // products-photos.sql not run): save the rest. Extra photos are never dropped silently.
+    for (const column of ["brand", "images"] as const) {
+      if (!err || !new RegExp(`\\b${column}\\b`, "i").test(err.message)) continue;
+      if (column === "images" && payload.images.length) {
+        setSaving(false);
+        return setError("Not saved: the shop can't keep several photos yet (the database update is missing). Keep only one photo to save now.");
+      }
+      delete row[column];
+      ({ error: err } = await save(row));
     }
     setSaving(false);
     if (err) return setError(err.message);
@@ -243,36 +271,78 @@ export function ProductForm({ categories, product, template, defaultCategory, on
     <Sheet title={editing ? "Edit product" : template ? "New product (copy)" : "New product"} onClose={close} footer={footer}>
       <div ref={scrollRef}>
         <div className="p-4 space-y-6 max-w-xl mx-auto">
-          {/* 1. Photo */}
+          {/* 1. Photos */}
           <section>
             <div className={`relative rounded-2xl overflow-hidden bg-card border ${bad("photo") ? "border-destructive" : "border-border"}`}>
-              {form.image_url ? (
+              {form.photos[0]?.url ? (
                 <div className="aspect-[4/3] bg-white flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={form.image_url} alt="" className="max-w-full max-h-full object-contain" />
+                  <img src={form.photos[0].url} alt="" className="max-w-full max-h-full object-contain" />
                 </div>
               ) : (
                 <div className="aspect-[4/3] flex flex-col items-center justify-center gap-1 text-muted-foreground">
                   <ImagePlus size={34} strokeWidth={1.5} />
-                  <span className="text-sm">Product photo</span>
+                  <span className="text-sm">Product photos</span>
                 </div>
               )}
-              {busy.includes("main") && (
+              {form.photos[0] && busy.includes(form.photos[0].uid) && (
                 <div className="absolute inset-0 bg-white/70 flex items-center justify-center">
                   <Loader2 size={30} className="animate-spin text-foreground" />
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              <label className="h-12 rounded-xl bg-secondary flex items-center justify-center gap-2 text-[15px] font-medium cursor-pointer active:scale-[0.98]">
-                <Camera size={19} /> Take photo
-                <input type="file" accept="image/*" capture="environment" onChange={pickMain} className="hidden" />
-              </label>
-              <label className="h-12 rounded-xl bg-secondary flex items-center justify-center gap-2 text-[15px] font-medium cursor-pointer active:scale-[0.98]">
-                <ImagePlus size={19} /> {form.image_url ? "Change" : "From gallery"}
-                <input type="file" accept="image/*" onChange={pickMain} className="hidden" />
-              </label>
-            </div>
+
+            {form.photos.length > 0 && (
+              <>
+                <div className="grid grid-cols-4 gap-2 mt-2">
+                  {form.photos.map((x, i) => (
+                    <div key={x.uid} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => makeMain(x.uid)}
+                        disabled={!x.url}
+                        aria-label={i ? `Make photo ${i + 1} the main photo` : "Main photo"}
+                        className={`block w-full aspect-square rounded-xl overflow-hidden bg-white border-2 ${i === 0 ? "border-foreground" : "border-border"}`}
+                      >
+                        {x.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={x.url} alt="" className="w-full h-full object-contain" />
+                        ) : (
+                          <span className="w-full h-full flex items-center justify-center">
+                            <Loader2 size={18} className="animate-spin" />
+                          </span>
+                        )}
+                      </button>
+                      {i === 0 && <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-foreground text-background text-[10px] font-semibold pointer-events-none">Main</span>}
+                      {x.url && (
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(x.uid)}
+                          aria-label={`Remove photo ${i + 1}`}
+                          className="absolute -top-1.5 -right-1.5 w-8 h-8 rounded-full bg-card border border-border shadow-sm flex items-center justify-center"
+                        >
+                          <X size={15} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {form.photos.length > 1 && <p className="text-xs text-muted-foreground mt-2">Tap a photo to make it the main one.</p>}
+              </>
+            )}
+
+            {form.photos.length < MAX_PHOTOS && (
+              <div className="grid grid-cols-2 gap-2 mt-2">
+                <label className="h-12 rounded-xl bg-secondary flex items-center justify-center gap-2 text-[15px] font-medium cursor-pointer active:scale-[0.98]">
+                  <Camera size={19} /> Take photo
+                  <input type="file" accept="image/*" capture="environment" onChange={pickPhotos} className="hidden" />
+                </label>
+                <label className="h-12 rounded-xl bg-secondary flex items-center justify-center gap-2 text-[15px] font-medium cursor-pointer active:scale-[0.98]">
+                  <ImagePlus size={19} /> {form.photos.length ? "Add photos" : "From gallery"}
+                  <input type="file" accept="image/*" multiple onChange={pickPhotos} className="hidden" />
+                </label>
+              </div>
+            )}
           </section>
 
           {/* 2. Name + price */}

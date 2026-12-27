@@ -267,6 +267,8 @@ export type HeaderConfig = {
   shadow: boolean;
   nav: NavItem[];
   mobileCategoryPills: boolean;
+  /** Bar at the bottom of the screen on phones: home, search, favorites, cart */
+  mobileBar: boolean;
   pillActiveBg: Color;
   pillActiveColor: Color;
   pillBg: Color;

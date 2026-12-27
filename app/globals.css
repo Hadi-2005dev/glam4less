@@ -376,6 +376,12 @@ html.g4l-anim [data-anim]:not(.anim-in) {
 }
 /* main buttons (add to cart, checkout) follow Thème → Arrondi des boutons */
 .g4l-cta { border-radius: var(--btn-radius, 1rem); }
+/* photos of the product page */
+.g4l-gallery { scrollbar-width: none; }
+.g4l-gallery::-webkit-scrollbar { display: none; }
+/* the cart and the checkout have their own buttons: no bottom bar there */
+body.g4l-no-bottom-nav .g4l-bottom-nav { display: none; }
+
 /* products that slide sideways (home page rows, "You may also like") */
 .g4l-row { --g: min(var(--row-gap), 14px); display: flex; gap: var(--g); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding: 6px 16px 6px 0; margin-block: -6px; }
 .g4l-row::-webkit-scrollbar { display: none; }

@@ -24,6 +24,8 @@ export type Product = {
   variants?: ProductVariant[] | null;
   /** Brand for Google; empty = read from the product name */
   brand?: string | null;
+  /** Other photos, after image_url (supabase/products-photos.sql) */
+  images?: string[] | null;
 };
 
 export type OrderItem = {

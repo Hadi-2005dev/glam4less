@@ -210,7 +210,7 @@ export function FilterPanel({
 export function FilterBar({ countText }: { countText?: ReactNode }) {
   const catalog = useContext(CatalogContext);
   const label = useLabels();
-  const { t } = useSite();
+  const { t, content } = useSite();
   const barRef = useRef<HTMLDivElement>(null);
   const [passed, setPassed] = useState(false);
 
@@ -275,7 +275,7 @@ export function FilterBar({ countText }: { countText?: ReactNode }) {
           onClick={openFilters}
           aria-label={t("filter.button")}
           className="md:hidden fixed left-3 z-30 w-12 h-12 rounded-full bg-background border border-foreground/20 shadow-lg flex items-center justify-center text-foreground g4l-fade-in"
-          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}
+          style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${content.header.mobileBar === false ? 20 : 70}px)` }}
         >
           <SlidersHorizontal size={18} />
           {n > 0 && (

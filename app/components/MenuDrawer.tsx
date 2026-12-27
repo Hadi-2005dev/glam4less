@@ -33,8 +33,8 @@ export function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     <>
       {open && <div className="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-50" onClick={onClose} />}
       <div
-        className={`fixed top-0 left-0 h-full w-80 max-w-[85vw] bg-card shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`fixed top-0 left-0 h-full w-80 max-w-[85vw] bg-card z-50 flex flex-col transition-transform duration-300 ease-out ${
+          open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
         data-g4l-target="header:drawer"
         data-g4l-label="Menu téléphone"

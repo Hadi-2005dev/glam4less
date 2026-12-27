@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, Heart, Menu, Search, ShoppingBag, SlidersHorizontal, User, X } from "lucide-react";
 import type { HeaderConfig, LinkTarget, NavItem } from "@/lib/site/types";
+import { useFavorites } from "@/lib/favorites";
+import { NAV_EVENT, type NavAction } from "./site/BottomNav";
 import { cssColor } from "@/lib/site/colors";
 import { fontFamilyCss } from "@/lib/site/fonts";
 import { RichTextView } from "@/lib/site/richtext";
@@ -118,6 +120,20 @@ export function TopBar() {
         {heart}
       </SmartLink>
     </div>
+  );
+}
+
+/** Computers only: phones have it in the bottom bar */
+function FavoritesLink({ className = "", size }: { className?: string; size: number }) {
+  const { t } = useSite();
+  const n = useFavorites().length;
+  return (
+    <Link href="/favorites" aria-label={t("nav.favorites")} className={`relative w-10 h-10 items-center justify-center ${className}`}>
+      <Heart size={size} strokeWidth={1.5} />
+      {n > 0 && (
+        <span className="absolute top-0 -right-0.5 min-w-5 h-5 px-1 g4l-hd-badge rounded-full text-[10px] font-bold flex items-center justify-center">{n}</span>
+      )}
+    </Link>
   );
 }
 
@@ -279,6 +295,7 @@ export function MainHeader({ search, setSearch, category, showMobileSearch = fal
 
           <div className="flex items-center gap-3">
             {h.showAccount && <AccountButton />}
+            <FavoritesLink size={25} className="flex g4l-hd-icon transition-colors" />
             <CartIconButton onClick={onCartClick} />
           </div>
         </div>
@@ -396,6 +413,7 @@ export function MainHeader({ search, setSearch, category, showMobileSearch = fal
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
+                id="g4l-search"
                 type="text"
                 placeholder={t("catalog.searchPlaceholder")}
                 value={searchValue}
@@ -484,6 +502,17 @@ export function SimpleHeader({ variant = "back" }: { variant?: "back" | "brand" 
   } as CSSProperties;
   const showBrand = variant === "brand" || s.showLogo;
 
+  // "Search" of the bottom bar
+  useEffect(() => {
+    const onNav = (e: Event) => {
+      if ((e as CustomEvent<NavAction>).detail !== "search" || !s.showIcons) return;
+      e.preventDefault();
+      setSearchOpen(true);
+    };
+    window.addEventListener(NAV_EVENT, onNav);
+    return () => window.removeEventListener(NAV_EVENT, onNav);
+  }, [s.showIcons]);
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = query.trim();
@@ -540,6 +569,7 @@ export function SimpleHeader({ variant = "back" }: { variant?: "back" | "brand" 
               >
                 <Search size={21} strokeWidth={1.6} />
               </button>
+              <FavoritesLink size={21} className="hidden md:flex text-foreground hover:opacity-70 transition-opacity" />
               <Link href="/?cart=open" aria-label={t("cart.open")} className="relative w-10 h-10 flex items-center justify-center text-foreground hover:opacity-70 transition-opacity">
                 <ShoppingBag size={21} strokeWidth={1.6} />
                 {totalItems > 0 && (

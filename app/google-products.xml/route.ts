@@ -68,6 +68,8 @@ export async function GET() {
         tag("description", cut(p.description?.trim() || p.title.trim(), 5000)),
         tag("link", `${site}/product/${p.id}`),
         tag("image_link", new URL(p.image_url, site).href),
+        // Google takes up to 10 more photos
+        ...(p.images ?? []).filter(Boolean).slice(0, 10).map((src) => tag("additional_image_link", new URL(src, site).href)),
         tag("availability", inStock ? "in_stock" : "out_of_stock"),
         ...(oldPrice > price ? [tag("price", usd(oldPrice)), tag("sale_price", usd(price))] : [tag("price", usd(price))]),
         tag("condition", "new"),

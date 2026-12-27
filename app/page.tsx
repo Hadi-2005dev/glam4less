@@ -12,6 +12,7 @@ import type { Node } from "@/lib/site/types";
 import { Footer } from "./components/Footer";
 import { CategoryPills, MainHeader } from "./components/SiteHeader";
 import { CartDrawer, CartPage, CheckoutPage, ConfirmationPage, type OrderForm } from "./components/CartViews";
+import { NAV_EVENT, type NavAction } from "./components/site/BottomNav";
 import { CatalogContext, lastProducts, rememberProducts } from "./components/site/CatalogContext";
 import { FilterPanel } from "./components/site/CatalogFilters";
 import { CATALOG_SCROLL_KEY } from "./components/site/ProductCard";
@@ -121,6 +122,30 @@ function AppContent() {
     goCategory: (c) => handleNavigate(c, "top"),
     goHome: () => handleNavigate("All", "top"),
   };
+
+  // Bottom bar of the phones (BottomNav): the home page answers itself, without loading anything
+  useEffect(() => {
+    const onNav = (e: Event) => {
+      const action = (e as CustomEvent<NavAction>).detail;
+      if (action === "home") {
+        homeNav.goHome();
+      } else if (action === "cart") {
+        setPage("cart");
+      } else {
+        const input = document.getElementById("g4l-search");
+        if (!input) return;
+        window.scrollTo({ top: 0 });
+        input.focus({ preventScroll: true });
+      }
+      e.preventDefault();
+    };
+    window.addEventListener(NAV_EVENT, onNav);
+    return () => window.removeEventListener(NAV_EVENT, onNav);
+  });
+  useEffect(() => {
+    document.body.classList.toggle("g4l-no-bottom-nav", page !== "catalog");
+    return () => document.body.classList.remove("g4l-no-bottom-nav");
+  }, [page]);
 
   const [orderForm, setOrderForm] = useState<OrderForm>({
     name: "",
@@ -350,7 +375,7 @@ function AppContent() {
           {page === "catalog" && totalItems > 0 && (
             <div
               className="md:hidden fixed left-1/2 -translate-x-1/2 z-30"
-              style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}
+              style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${content.header.mobileBar === false ? 20 : 70}px)` }}
             >
               <button
                 onClick={() => setPage("cart")}

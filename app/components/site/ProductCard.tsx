@@ -6,6 +6,7 @@ import { Check, Plus } from "lucide-react";
 import { cssColor } from "@/lib/site/colors";
 import { productTitleStyle } from "@/lib/site/cards";
 import { BADGE_COLORS, getBadgeKey, placeholderBgFor, StarRating, type Product } from "../product";
+import { FavoriteButton } from "./FavoriteButton";
 import { useSite } from "./SiteProvider";
 import { T } from "./T";
 
@@ -131,6 +132,7 @@ export function ProductCard({ product, onAddToCart }: { product: Product; onAddT
         >
           {photo}
           {badges}
+          <FavoriteButton id={product.id} className="absolute top-1 right-1 z-10 w-9 h-9 bg-background/80" />
         </div>
         <Link href={`/product/${product.id}`} className="block pt-3 px-1 flex-1" onClick={saveScrollPosition}>
           {details}
@@ -168,6 +170,7 @@ export function ProductCard({ product, onAddToCart }: { product: Product; onAddT
       >
         {photo}
         {badges}
+        <FavoriteButton id={product.id} className="absolute top-1 right-1 z-10 w-9 h-9 bg-background/80" />
         {card.showAddButton &&
           (hasVariants ? (
             <Link

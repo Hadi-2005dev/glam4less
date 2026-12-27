@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, DM_Sans, Great_Vibes, Jost, Gilda_Display } from "next/font/google";
+import { BottomNav } from "./components/site/BottomNav";
 import { CartProvider } from "./context/CartContext";
 import { VisitTracker } from "./components/VisitTracker";
 import { Intro, INTRO_SCRIPT } from "./components/Intro";
@@ -78,7 +79,10 @@ export default async function RootLayout({
         <VisitTracker />
         {intro.enabled && <Intro intro={intro} />}
         <SiteProvider initialContent={content}>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider>
+            {children}
+            <BottomNav />
+          </CartProvider>
         </SiteProvider>
       </body>
     </html>
