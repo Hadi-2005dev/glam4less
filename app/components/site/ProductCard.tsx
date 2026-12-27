@@ -78,6 +78,10 @@ export function ProductCard({ product, onAddToCart }: { product: Product; onAddT
     <Link href={`/product/${product.id}`} className="absolute inset-0 block" onClick={saveScrollPosition}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        // Loaded only when the card comes near the screen: the home page shows every product.
+        // "loading" stays before "src", otherwise some browsers start the download first.
+        loading="lazy"
+        decoding="async"
         src={product.image_url}
         alt={product.title}
         className={`w-full h-full transition-transform duration-300 ${zoom ? "group-hover:scale-105" : ""}`}
