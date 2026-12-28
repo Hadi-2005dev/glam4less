@@ -93,8 +93,8 @@ export default async function ProductPage({
   ];
   // As written on the Shipping & Returns page: opened products cannot be returned; only a
   // damaged, wrong or faulty order, reported within 24 hours of delivery, is replaced or
-  // refunded, at no cost to the customer. The page says nothing about how the item goes back,
-  // so no return method is claimed.
+  // refunded, at no cost to the customer. The delivery driver picks the item up: "by mail" is
+  // Google's word for a parcel that travels back (the others are "in store" and "kiosk").
   const returnPolicy = {
     "@type": "MerchantReturnPolicy",
     applicableCountry: "LB",
@@ -103,6 +103,7 @@ export default async function ProductPage({
     itemCondition: "https://schema.org/DamagedCondition",
     refundType: "https://schema.org/FullRefund",
     returnFees: "https://schema.org/FreeReturn",
+    returnMethod: "https://schema.org/ReturnByMail",
     merchantReturnLink: `${site}/shipping`,
   };
 
